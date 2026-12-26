@@ -515,6 +515,7 @@ Rails.application.routes.draw do
   end
 
   resources :budgets, only: %i[index show edit update], param: :month_year do
+    resource :allocation_plan, only: %i[edit update]
     post :copy_previous, on: :member
     get :picker, on: :collection
 

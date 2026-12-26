@@ -1,0 +1,107 @@
+en:
+  allocation_plans:
+    title: Budget planner
+    children: Subcategories
+    find: Find a category
+    convert: Review your existing amounts. Each parent covers its child allocations. Saving switches this month to the planner.
+    open: Plan allocations
+    back: Budget
+    income: Budget income
+    fixed: Fixed amount
+    all: All reported income
+    except: All income except selected categories
+    expected: Fixed estimate until the first selected deposit
+    filters: Narrow by account, tag or description
+    description: Transaction name contains
+    accounts: Accounts (all if empty)
+    tags: Tags (any selected)
+    history: Recent plan edits
+    outdated: Your plan changed. Preview again to update the comparison.
+    changes: "Allocation changes for %{month}"
+    changes_help: Child amounts are included in their parent. Estimates use the opening balance currently recorded for this month.
+    unchanged: No changes to category amounts or sharing this month.
+    category: Category
+    before: Previous
+    after: Revised
+    selected: Selected income categories
+    sources: Income categories
+    source_help: Choose Salary to leave rewards and other income outside the plan. Parent categories include their children.
+    plan_help: Set a fixed amount or a percentage of budget income. Child allocations come out of their parent. Shared children use what remains.
+    amount: Amount
+    denominator: "Percentage of %{amount}"
+    percent: Percentage
+    shared: Shared
+    carry: Carry unused money forward
+    remaining: Unassigned
+    outside: Other income
+    starts: Start month
+    starts_help: Choose a past or future month and preview before saving. For a recurring plan, missing months are filled and existing manual months are kept.
+    replace_month: "Replace the existing %{month} budget of %{amount}"
+    scope: Apply to
+    range: A specific range of months
+    through: Through (inclusive)
+    range_help: Saving stops if a later month already has a manual plan.
+    schedule: Plan schedule
+    schedule_help: Budget income for up to 24 months using current data. Future deposits and carry can change available balances.
+    proposed: Proposed budget income
+    blocked: Existing manual plan blocks this range
+    superseded: Scheduled plan resumes here
+    preserved: Existing budget stays unchanged
+    review: Review required
+    once: This month only
+    repeat: This month and following months
+    repeat_help: Existing manual budgets stay unchanged. Later recurring plans take precedence. Open each month to calculate its amounts.
+    preview: Preview amounts
+    save: Save plan
+    preview_help: Preview to recalculate amounts before saving.
+    previous: Previous month’s income
+    avg3: Average of last 3 months
+    avg6: Average of last 6 months
+    avg12: Average of last 12 months
+    extras: Additional income rules
+    source: Income source
+    target: Destination
+    extra_help: Split other categories across funded destinations. Enter a percentage per row. Preview to add more rows. Avoid overlapping income sources.
+    options: Rollover options
+    deficit: Deduct overspending next month
+    cap: Stop contributing at (optional)
+    cap_help: The cap reduces new contributions and keeps existing savings. Turning carry off or switching to shared releases this fund’s balance.
+    target_balance: Savings target (optional)
+    progress: "Target %{amount}"
+    completion: "· Estimated %{month} at this monthly rate before spending"
+    link_goal: Already reserved for a goal?
+    no_goal: Separate from goals
+    assign: Assign income
+    free: Estimated free to spend
+    shortfall: Shortfall
+    incomplete: Some exchange rates are missing. The breakdown is incomplete.
+    cutoff: Includes open bills due this period through %{date}. Bills use their category’s fund first.
+    calculation: Calculation and account syncs
+    cash: Included cash accounts
+    goals: Goal reservations
+    uncovered: Bills outside funds
+    no_sync: No recorded sync
+    goal_note: Only visible cash accounts included in reports count. Linked goals and funds count once. Unlinked goals count separately.
+    no_goals: Only visible cash accounts included in reports count. Goal reservations are excluded while preview features are off.
+    release_title: Review opening balances
+    release_help: Ending carry removes these balances from the plan and changes later months. No money moves between accounts. Keep carry enabled to retain a balance.
+    release: "Remove %{amount} of carry from %{name} in %{month}"
+    fund_history: Fund history and spending
+    funds: Funds
+    opening: Opening balance
+    contribution: This month
+    spent: Spent
+    available: Available
+    errors:
+      replace: Confirm replacement of the selected month or choose a different start.
+      release: Confirm each opening balance below or keep carry enabled.
+      goal: Link each available goal to just one fund.
+      range: Choose a valid end month.
+      conflict: "%{month} already has a manual budget. Shorten the range to keep it."
+      stale: This plan changed. Reload before saving.
+      invalid: Check amounts and percentages. Use positive numbers or zero.
+      currency: The budget and household currencies must match.
+      missing: A category has changed. Review the plan before saving.
+      sources: Select at least one available income category.
+      percent: "%{name} allocations exceed 100%."
+      excess: "%{name} is over its limit by %{amount}. Reduce allocations or raise the limit."

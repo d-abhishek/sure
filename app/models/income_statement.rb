@@ -97,6 +97,15 @@ class IncomeStatement
     @bill_expense_totals_by_period[key] = build_period_total(classification: "expense", period: period, rows: rows)
   end
 
+  def filtered_income(period:, account_ids:, tag_ids:, description:)
+    scope = period_transactions(period)
+    scope = scope.where(entries: { account_id: account_ids }) if account_ids.present?
+    scope = scope.with_any_tag(tag_ids) if tag_ids.present?
+    scope = scope.where("entries.name ILIKE ?", "%#{Transaction.sanitize_sql_like(description)}%") if description.present?
+    rows = totals_query(transactions_scope: scope, date_range: period.date_range)
+    build_period_total(classification: "income", period:, rows:)
+  end
+
   def income_totals(period: Period.current_month, tag_ids: nil)
     key = period_total_cache_key(period, tag_ids)
     @income_totals_by_period ||= {}

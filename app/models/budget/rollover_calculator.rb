@@ -12,6 +12,11 @@ class Budget::RolloverCalculator
   # other pg_advisory_lock user in the application.
   LOCK_NAMESPACE = 1_920_231_276
 
+  def self.capped_allocation(scheduled:, opening:, cap:, protected_amount:)
+    room = [ cap.to_d - opening, 0 ].max
+    [ scheduled, protected_amount + room ].min
+  end
+
   def initialize(family:, user:)
     @family = family
     @user = user
@@ -79,6 +84,8 @@ class Budget::RolloverCalculator
         next_carry = {}
         ring_fenced_children = ring_fenced_children_by_parent(budget)
 
+        apply_caps(budget, carry, ring_fenced_children)
+
         budget.budget_categories.each do |budget_category|
           # Subcategories that share their parent's budget have no allocation
           # of their own, so there is nothing for them to carry forward.
@@ -86,9 +93,10 @@ class Budget::RolloverCalculator
 
           incoming = incoming_carry(carry, budget_category)
 
-          if budget_category[:rolled_over_amount] != incoming
+          if budget_category[:rolled_over_amount] - budget_category.carried_debt != incoming
             updates << budget_category.attributes.merge(
-              "rolled_over_amount" => incoming,
+              "rolled_over_amount" => [ incoming, 0 ].max,
+              "carried_debt" => [ -incoming, 0 ].max,
               "updated_at" => now
             )
           end
@@ -116,7 +124,7 @@ class Budget::RolloverCalculator
       # changed an allocation between our read and this write must not have it
       # clobbered by the stale value we loaded.
       if updates.any?
-        BudgetCategory.upsert_all(updates, unique_by: :id, update_only: %w[rolled_over_amount updated_at])
+        BudgetCategory.upsert_all(updates, unique_by: :id, update_only: %w[rolled_over_amount carried_debt updated_at])
       end
 
       updates.any?
@@ -155,7 +163,7 @@ class Budget::RolloverCalculator
     def first_relevant_budget_date
       initialized_budgets
         .joins("INNER JOIN budget_categories ON budget_categories.budget_id = budgets.id")
-        .where("budget_categories.rollover_enabled OR budget_categories.rolled_over_amount <> 0")
+        .where("budget_categories.rollover_enabled OR budget_categories.rolled_over_amount <> 0 OR budget_categories.carried_debt <> 0")
         .minimum(:start_date)
     end
 
@@ -182,6 +190,28 @@ class Budget::RolloverCalculator
         .where.not(budgeted_spending: nil)
     end
 
+    # Recompute from the scheduled amount, never from a previous reduced
+    # contribution. Children release unused room back to the parent first.
+    def apply_caps(budget, carry, children)
+      rules = budget.allocation_rules
+      return unless rules&.key?("scheduled")
+
+      budget.budget_categories.sort_by { |row| row.subcategory? ? 0 : 1 }.each do |row|
+        id = row.category_id
+        cap = rules.dig("lines", id, "cap")
+        next unless row.rollover_enabled? && cap.present? && rules["scheduled"].key?(id)
+
+        opening = incoming_carry(carry, row)
+        protected_amount = children.fetch(id, []).sum(&:budgeted_spending)
+        allocation = self.class.capped_allocation(scheduled: rules["scheduled"][id].to_d, opening:, cap:, protected_amount:)
+        next if row.budgeted_spending == allocation
+
+        updated = BudgetCategory.where(id: row.id, budgeted_spending: row.budgeted_spending)
+          .update_all(budgeted_spending: allocation, updated_at: Time.current)
+        row.budgeted_spending = allocation if updated == 1
+      end
+    end
+
     def incoming_carry(carry, budget_category)
       return 0 unless budget_category.rollover_enabled?
 
@@ -206,8 +236,7 @@ class Budget::RolloverCalculator
         .group_by { |bc| bc.category.parent_id }
     end
 
-    # max(0, budgeted + rolled_over − actual): v1 only carries a surplus, a
-    # negative balance stops at the month it happened in.
+    # Legacy envelopes carry only surplus. Planner policies are period-specific.
     def leftover_for(budget, budget_category, incoming, ring_fenced_children)
       budgeted = (budget_category[:budgeted_spending] || 0) + incoming
       actual = budget.budget_category_actual_spending(budget_category)
@@ -221,6 +250,9 @@ class Budget::RolloverCalculator
         actual -= budget.budget_category_actual_spending(child)
       end
 
-      [ budgeted - actual, 0 ].max
+      rule = budget.allocation_rules&.dig("lines", budget_category.category_id) || {}
+      balance = budgeted - actual
+      balance = [ balance, 0 ].max unless rule["deficit"] == "1"
+      balance
     end
 end

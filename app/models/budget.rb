@@ -53,10 +53,13 @@ class Budget < ApplicationRecord
       end
     end
 
+    def planning_window(family)
+      oldest_valid_budget_date(family)..latest_valid_budget_start_date(family)
+    end
+
     def budget_date_valid?(date, family:)
       budget_start, _ = period_for(date, family: family)
-      budget_start >= oldest_valid_budget_date(family) &&
-        budget_start <= latest_valid_budget_start_date(family)
+      planning_window(family).cover?(budget_start)
     end
 
     def period_for(date, family:)
@@ -95,8 +98,10 @@ class Budget < ApplicationRecord
 
         budget.current_user = user
         budget.sync_budget_categories
+        Budget::AllocationPlan.refresh(budget) if budget.allocation_rules.present? || !budget.initialized?
 
         Budget::RolloverCalculator.new(family: family, user: owner).recompute!
+        budget.budget_categories.reset if budget.allocation_rules.present?
 
         budget
       end
@@ -555,6 +560,14 @@ class Budget < ApplicationRecord
   # =============================================================================
   def estimated_income
     income_statement.median_income(interval: "month")
+  end
+
+  def filtered_income(**filters)
+    income_statement.filtered_income(period:, **filters)
+  end
+
+  def income_breakdown(range = nil)
+    range ? income_statement.income_totals(period: range) : income_totals
   end
 
   def actual_income

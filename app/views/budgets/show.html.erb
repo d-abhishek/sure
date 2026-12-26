@@ -6,6 +6,13 @@
             latest_budget: @latest_budget %>
 
   <div class="space-y-4">
+    <%= render "shared/form_errors", model: @budget if @budget.errors.any? %>
+    <% if @editable %>
+      <div class="flex justify-end">
+        <%= render DS::Link.new(text: t("allocation_plans.open"), icon: "sliders-horizontal", variant: :outline,
+              href: edit_budget_allocation_plan_path(@budget, **budget_owner_query)) %>
+      </div>
+    <% end %>
     <%# Top Section: Donut and Summary side by side %>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <%# Budget Donut %>

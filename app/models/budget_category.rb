@@ -242,7 +242,7 @@ class BudgetCategory < ApplicationRecord
     return 0 unless rollover_enabled?
     return 0 if inherits_parent_budget?
 
-    super || 0
+    (super || 0) - carried_debt.to_d
   end
 
   def rolled_over?
@@ -251,7 +251,10 @@ class BudgetCategory < ApplicationRecord
 
   # Returns true if this subcategory has no individual budget limit and should use parent's budget
   def inherits_parent_budget?
-    subcategory? && (self[:budgeted_spending].nil? || self[:budgeted_spending] == 0)
+    return false unless subcategory? && self[:budgeted_spending].to_d.zero?
+
+    unit = budget.allocation_rules&.dig("lines", category_id, "unit")
+    unit.nil? || unit == "shared"
   end
 
   # Returns the budgeted spending to display in UI
@@ -323,6 +326,7 @@ class BudgetCategory < ApplicationRecord
     else
       child_rollover = subcategory? ? 0 : subcategories.reject(&:inherits_parent_budget?).sum(&:rolled_over_amount)
       budget_amount = (self[:budgeted_spending] || 0) + rolled_over_amount + child_rollover
+      return 100 if budget_amount.negative?
       return 0 if budget_amount == 0 && actual_spending == 0
       return 0 if budget_amount > 0 && actual_spending == 0
       return 100 if budget_amount == 0 && actual_spending > 0

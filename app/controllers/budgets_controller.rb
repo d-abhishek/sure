@@ -8,6 +8,8 @@ class BudgetsController < ApplicationController
     redirect_to_current_month_budget
   end
 
+  before_action :use_plan_editor, only: %i[edit update]
+
   def show
     @source_budget = @budget.most_recent_initialized_budget unless @budget.initialized?
     @editable = @budget.editable_by?(Current.user)
@@ -55,6 +57,10 @@ class BudgetsController < ApplicationController
 
     def budget_params
       params.require(:budget).permit(:budgeted_spending, :expected_income)
+    end
+
+    def use_plan_editor
+      redirect_to edit_budget_allocation_plan_path(@budget, **budget_owner_query), status: :see_other if @budget.allocation_rules.present?
     end
 
     def set_budget

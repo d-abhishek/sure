@@ -4,6 +4,8 @@ class BudgetCategoriesController < ApplicationController
   before_action :set_budget
   before_action :ensure_budget_editable!, only: %i[index update move]
 
+  before_action :use_plan_editor, only: %i[index update move]
+
   def index
     @budget_categories = @budget.budget_categories.includes(:category)
     render layout: "wizard"
@@ -113,6 +115,10 @@ class BudgetCategoriesController < ApplicationController
         .permit(:budgeted_spending)
         .fetch(:budgeted_spending, nil)
         .presence || 0
+    end
+
+    def use_plan_editor
+      redirect_to edit_budget_allocation_plan_path(@budget, **budget_owner_query), status: :see_other if @budget.allocation_rules.present?
     end
 
     def set_budget

@@ -57,6 +57,16 @@
   </div>
 <% end %>
 
+<% plan = Budget.find_existing(Current.family, start_date: Current.family.local_date, user: Current.user) %>
+<% if plan&.allocation_rules.present? && plan.available_to_allocate.positive? %>
+  <section class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-container p-4 shadow-border-xs">
+    <p class="text-sm text-secondary"><%= t("allocation_plans.remaining") %>
+      <span class="ml-2 font-medium tabular-nums text-primary privacy-sensitive"><%= format_money plan.available_to_allocate_money %></span>
+    </p>
+    <%= render DS::Link.new(text: t("allocation_plans.assign"), href: edit_budget_allocation_plan_path(plan), variant: :outline) %>
+  </section>
+<% end %>
+
 <% pinned_views = SavedView.for_user(Current.user).select(&:pinned) %>
 <% if pinned_views.any? %>
   <section class="mb-4 space-y-3">

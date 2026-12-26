@@ -1,0 +1,43 @@
+<%# locals: (row:) %>
+<% rule = @plan.line(row) %>
+<% units = row.subcategory? ? %w[shared fixed percent] : %w[fixed percent] %>
+<% amount = @plan.amounts[row.category_id] %>
+<%= fields_for "plan[lines][#{row.category_id}]", nil, builder: StyledFormBuilder do |line| %>
+  <fieldset class="min-w-0 space-y-2" data-controller="allocation-plan">
+    <legend class="w-full text-sm font-medium text-primary">
+      <span class="float-right privacy-sensitive tabular-nums"><%= format_money(Money.new(amount, @budget.currency)) if amount && rule["unit"] != "shared" %></span>
+      <%= row.category.display_name %>
+    </legend>
+    <% if rule["unit"] == "percent" %>
+      <% denominator = row.subcategory? ? @plan.amounts[row.category.parent_id] : @plan.percentage_base %>
+      <p class="text-xs text-secondary privacy-sensitive"><%= t("allocation_plans.denominator", amount: format_money(Money.new(denominator, @budget.currency))) if denominator %></p>
+    <% end %>
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <%= line.select :unit, units.map { |key| [t("allocation_plans.#{key}"), key] }, { selected: rule["unit"] },
+          class: "form-field__input w-full", aria: { label: row.name }, data: { allocation_plan_target: "basis", action: "change->allocation-plan#refresh" } %>
+      <div data-allocation-plan-target="fixed">
+        <%= line.number_field :value, value: rule["value"], min: 0, step: "any", class: "form-field__input w-full",
+            aria: { label: "#{row.name} · #{t('allocation_plans.amount')}" } %>
+      </div>
+    </div>
+    <div data-allocation-plan-target="carry" class="space-y-2">
+    <label class="flex items-center gap-2 text-xs text-secondary">
+      <%= line.check_box :carry, checked: rule["carry"] == "1", class: "checkbox checkbox--light" %>
+      <%= t("allocation_plans.carry") %>
+    </label>
+    <%= render DS::Disclosure.new(title: t("allocation_plans.options"), align: :left, open: rule["deficit"] == "1" || rule["cap"].present? || rule["target"].present? || rule["goal"].present?) do %>
+      <label class="mb-2 flex items-center gap-2 text-xs text-secondary">
+        <%= line.check_box :deficit, checked: rule["deficit"] == "1", class: "checkbox checkbox--light" %>
+        <%= t("allocation_plans.deficit") %>
+      </label>
+      <%= line.number_field :cap, value: rule["cap"], min: 0, step: "any", label: t("allocation_plans.cap") %>
+      <%= line.number_field :target, value: rule["target"], min: 0, step: "any", label: t("allocation_plans.target_balance") %>
+      <% if preview_features_enabled? && @budget.user_id.nil? %>
+        <% goals = @goals ||= @budget.family.goals.where.not(state: Goal::RELEASED_STATES).order(:name).pluck(:name, :id) %>
+        <%= line.select :goal, goals, { include_blank: t("allocation_plans.no_goal"), selected: rule["goal"], label: t("allocation_plans.link_goal") } if goals.any? %>
+      <% end %>
+      <p class="mt-2 text-xs text-secondary"><%= t("allocation_plans.cap_help") %></p>
+    <% end %>
+    </div>
+  </fieldset>
+<% end %>
