@@ -1,6 +1,20 @@
 require "application_system_test_case"
 
 class SavedViewsTest < ApplicationSystemTestCase
+  test "find a contribution category on a phone" do
+    user = users(:family_admin)
+    category = user.family.investment_contributions_category
+    sign_in user
+    page.current_window.resize_to(390, 844)
+    visit new_saved_view_path
+    select "Investment contributions", from: "Track"
+    assert_text "Includes outgoing investment transfers"
+    fill_in "Find a category", with: "invest"
+    check category.display_name
+    assert_no_text categories(:food_and_drink).display_name
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, page.evaluate_script("window.innerWidth")
+  end
+
   test "save a category view, reopen its pin and change the period temporarily" do
     sign_in users(:family_admin)
     visit saved_views_path

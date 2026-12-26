@@ -9,7 +9,9 @@ en:
     variance: Plan less spending
     used: Plan used
     measure: Track
-    measure_help: Net spending subtracts all matching inflows. Filter to spending categories to include refunds. Contributions use only investment contribution outflows and override transaction types.
+    measure_help: Net spending subtracts all matching inflows. Filter to spending categories to include refunds.
+    contribution_help: Includes outgoing investment transfers and payments categorized as Investment Contributions. Leave categories empty to see both.
+    find_category: Find a category
     measures:
       expenses: Expenses
       net: Net spending

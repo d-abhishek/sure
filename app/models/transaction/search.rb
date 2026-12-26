@@ -246,7 +246,14 @@ class Transaction::Search
       # Scope to accessible accounts when provided (including an empty array, which should yield no results)
       query = query.where(entries: { account_id: accessible_account_ids }) unless accessible_account_ids.nil?
 
-      query = query.where(kind: "investment_contribution").where("entries.amount > 0") if contributions_only
+      if contributions_only
+        # A manually categorized payment need not be a paired transfer.
+        # Match either signal in a single query so a tagged leg counts once.
+        names = Category.all_investment_contributions_names.map(&:downcase)
+        contribution_ids = family.categories.where("LOWER(categories.name) IN (?)", names).select(:id)
+        query = query.where(kind: "investment_contribution").or(query.where(category_id: contribution_ids))
+          .where("entries.amount > 0").where(entries: { excluded: false })
+      end
       query = apply_active_accounts_filter(query, active_accounts_only)
       query = self.class.apply_category_filter(query, categories, family)
       query = self.class.apply_type_filter(query, types)
@@ -287,7 +294,8 @@ class Transaction::Search
       # old logic (or by the merged-in branch) must not be loaded into the
       # new Totals: the field sets differ, and a size mismatch makes
       # Marshal.load raise a TypeError that the cache store does not rescue.
-      Rails.cache.fetch("transaction_search_totals/v5/#{ExchangeRate::CONVERSION_CACHE_VERSION}/#{cache_key_base}") do
+      version = contributions_only ? "contributions-v2" : "v5"
+      Rails.cache.fetch("transaction_search_totals/#{version}/#{ExchangeRate::CONVERSION_CACHE_VERSION}/#{cache_key_base}") do
         # The list still shows scheduled entries, so count how many the totals
         # left out -- the summary uses it to say how many of the listed rows
         # are scheduled. (Tax-advantaged accounts also stay out of the money

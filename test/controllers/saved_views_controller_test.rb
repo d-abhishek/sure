@@ -1,6 +1,8 @@
 require "test_helper"
 
 class SavedViewsControllerTest < ActionDispatch::IntegrationTest
+  include EntriesTestHelper
+
   setup do
     sign_in @user = users(:family_admin)
   end
@@ -40,6 +42,24 @@ class SavedViewsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "0 matching entries", response.body
     assert_empty SavedView.for_user(@user.reload)
+  end
+
+  test "investment contributions combine categorized payments and outgoing transfers once" do
+    category = @user.family.investment_contributions_category
+    payment = create_transaction(category:, amount: 125)
+    transfer = create_transaction(category:, amount: 250, kind: "investment_contribution")
+    create_transaction(category:, amount: -250, kind: "investment_contribution")
+    create_transaction(category:, amount: 800, excluded: true)
+    create_transaction(category: categories(:food_and_drink), amount: 300)
+    view = SavedView.new(name: "Contribution history", measure: "contributions", period: "all")
+    assert view.save_for(@user)
+    get saved_view_path(view)
+    assert_response :success
+    assert_select "a[href=?]", entry_path(payment)
+    assert_select "a[href=?]", entry_path(transfer), count: 1
+    assert_match "$375.00", response.body
+    get summary_saved_view_path(view)
+    assert_match "$375.00", response.body
   end
 
   test "investment views isolate the outgoing contribution leg" do

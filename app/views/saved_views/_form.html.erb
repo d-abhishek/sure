@@ -14,13 +14,19 @@
       <label class="flex items-center gap-2 text-sm text-primary"><%= f.check_box :pinned, class: "checkbox checkbox--light" %><%= t("saved_views.pinned") %></label>
     </section>
     <section class="space-y-3 rounded-xl bg-container p-4 shadow-border-xs">
-      <%= f.select :measure, SavedView::MEASURES.map { |key| [t("saved_views.measures.#{key}"), key] }, { label: t("saved_views.measure") } %>
-      <p class="text-sm text-secondary"><%= t("saved_views.measure_help") %></p>
+      <%= f.select :measure, SavedView::MEASURES.map { |key| [t("saved_views.measures.#{key}"), key] }, { label: t("saved_views.measure") }, { data: { saved_view_target: "measure", action: "change->saved-view#refresh" } } %>
+      <p class="text-sm text-secondary" data-saved-view-target="netHelp"><%= t("saved_views.measure_help") %></p>
+      <p class="text-sm text-secondary" data-saved-view-target="contributionHelp"><%= t("saved_views.contribution_help") %></p>
       <%= f.text_field :search, label: t("saved_views.search"), maxlength: 120 %>
       <p class="text-sm text-secondary"><%= t("saved_views.filters") %></p>
       <% @choices.each do |key, choices| %>
         <%= render DS::Disclosure.new(title: t("saved_views.#{key}"), align: :left, open: key == :category_ids,
-              class: "rounded-lg bg-surface-inset p-3") do %>
+              class: "rounded-lg bg-surface-inset p-3", data: { saved_view_target: ("types" if key == :types) }) do %>
+          <% if key.in?([:category_ids, :excluded_categories]) %>
+            <%= search_field_tag nil, nil, autocomplete: "off", placeholder: t("saved_views.find_category"),
+                  aria: { label: t("saved_views.find_category") }, class: "form-field mb-2 w-full text-sm",
+                  data: { action: "input->saved-view#filterCategories" } %>
+          <% end %>
           <div class="max-h-64 overflow-y-auto pb-2">
             <%= f.collection_check_boxes key, choices, :first, :last do |option| %>
               <%= option.label(class: "flex min-h-11 cursor-pointer items-center gap-3 text-sm text-primary") do %>

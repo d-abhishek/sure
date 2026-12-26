@@ -21,7 +21,7 @@
       <p class="text-sm text-secondary"><%= l(@view.start_date) %> – <%= l(@view.end_date) %></p>
     <% end %>
     <%= render "shared/exchange_rate_notes", family: Current.family %>
-    <%= render "transactions/summary", totals: @totals, transactions_count: @totals.count %>
+    <%= render "transactions/summary", totals: @totals, transactions_count: @totals.count unless @view.measure == "contributions" %>
     <%= render "analysis", view: @view, analysis: @analysis, previous: @previous %>
     <% if @selection %>
       <%= render DS::Link.new(text: @selection, icon: "x", variant: :outline, href: saved_view_path(@view, period: @view.period)) %>
