@@ -26,6 +26,25 @@
   <% end %>
 
   <% dialog.with_body do %>
+    <% if @budget.allocation_rules.present? && @budget_category.category_id && @budget_category.rollover_enabled? && !@budget_category.inherits_parent_budget? %>
+      <% dialog.with_section(title: t("allocation_plans.fund_history"), open: true) do %>
+        <ul class="max-h-80 space-y-3 overflow-y-auto p-3 privacy-sensitive">
+          <% Budget::Reservations.history(@budget, @budget_category.category_id).each do |fund| %>
+            <li class="space-y-2 border-b border-secondary pb-3 last:border-0">
+              <%= link_to fund.line.budget.name, budget_path(fund.line.budget, **budget_owner_query), data: { turbo_frame: "_top" }, class: "focus-ring text-sm font-medium text-primary hover:underline" %>
+              <dl class="grid grid-cols-2 gap-2">
+                <% %i[opening contribution spent available].each do |key| %>
+                  <div>
+                    <dt class="text-xs text-secondary"><%= t("allocation_plans.#{key}") %></dt>
+                    <dd class="text-sm tabular-nums text-primary"><%= format_money Money.new(fund.public_send(key), @budget.currency) %></dd>
+                  </div>
+                <% end %>
+              </dl>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    <% end %>
     <% dialog.with_section(title: t(".overview"), open: true) do %>
       <div class="pb-4">
         <dl class="space-y-3 px-3 py-2">
