@@ -402,14 +402,12 @@ class Budget < ApplicationRecord
     [ (end_date - Date.current).to_i + 1, 0 ].max
   end
 
-  # Biggest parent categories by what's actually been spent this period,
-  # falling back to allocation size early in the month before spending
-  # lands. Categories with neither spend nor an allocation are noise in a
-  # summary. (The budget_categories association preloads :category.)
+  # Plan ranks actual spending. An allocation alone should not keep a
+  # category here after its last expense is excluded or refunded.
   def top_spending_categories(limit: 4)
     budget_categories
       .reject(&:subcategory?)
-      .reject { |bc| bc.actual_spending.to_d.zero? && bc.budgeted_spending.to_d.zero? }
+      .select { |bc| bc.actual_spending.positive? }
       .sort_by { |bc| [ -bc.actual_spending.to_d, -bc.budgeted_spending.to_d ] }
       .first(limit)
   end

@@ -1,6 +1,8 @@
 require "test_helper"
 
 class PlansControllerTest < ActionDispatch::IntegrationTest
+  include EntriesTestHelper
+
   setup do
     @user = users(:family_admin)
     @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
@@ -8,6 +10,31 @@ class PlansControllerTest < ActionDispatch::IntegrationTest
     ensure_tailwind_build
   end
 
+
+  test "a rule exclusion removes spending from Plan while preserving the allocation" do
+    budget = budgets(:one)
+    category = @user.family.categories.create!(name: "Excluded trip", color: "#4da568", lucide_icon: "car")
+    row = budget.budget_categories.create!(category:, budgeted_spending: 500, currency: "USD")
+    entry = create_transaction(category:, amount: 321)
+
+    get plan_url
+    assert_response :success
+    assert_select "span", text: category.name
+
+    Rule::ActionExecutor::ExcludeTransaction.new(Rule.new).execute(Transaction.where(id: entry.entryable_id))
+    assert entry.reload.excluded?
+    get plan_url
+    assert_response :success
+    assert_select "span", text: category.name, count: 0
+    assert_equal 500, row.reload.budgeted_spending
+    assert_equal 0, BudgetCategory.find(row.id).actual_spending
+    refute budget.reload.reportable_transactions.exists?(entry.entryable_id)
+
+    create_transaction(category:, amount: 75)
+    get plan_url
+    assert_select "span", text: category.name
+    assert_equal 75, BudgetCategory.find(row.id).actual_spending
+  end
 
   # The status pill beside this bar was already amber for a depleted reserve
   # while the bar itself stayed neutral: the same goal reported as needing
