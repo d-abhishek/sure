@@ -25,7 +25,10 @@ class AllocationPlansController < ApplicationController
     reviewed = shifted && params[:reviewed_start] == params[:starts]
     revision = params[:revision] unless shifted && !reviewed
     @plan = Budget::AllocationPlan.new(@budget, rules, revision:)
-    if params[:preview] || (shifted && !reviewed)
+    if params[:live]
+      @plan.calculate
+      render json: { totals: helpers.allocation_totals(@plan), errors: @plan.errors.full_messages }
+    elsif params[:preview] || (shifted && !reviewed)
       @changes = @plan.allocation_changes if @plan.calculate
       @schedule = @plan.schedule
       render :edit
@@ -73,7 +76,14 @@ class AllocationPlansController < ApplicationController
 
     def set_budget
       start = Budget.param_to_date(params[:budget_month_year], family: Current.family)
-      @budget = resolve_budget(start)
+      if params[:live]
+        # resolve_budget can bootstrap a new month or refresh stored rules.
+        # Editing a field must only read the source month.
+        @budget = Budget.find_viewable(params.require(:source_id), user: Current.user)
+        raise ActiveRecord::RecordNotFound unless @budget&.to_param == params[:budget_month_year]
+      else
+        @budget = resolve_budget(start)
+      end
       raise ActiveRecord::RecordNotFound unless @budget
       @budget.current_user = Current.user
     end

@@ -6,14 +6,22 @@
     <p class="text-sm text-secondary"><%= @budget.name %> · <%= @budget.currency %></p>
   </header>
 
+  <% @totals = allocation_totals(@plan) %>
   <%= styled_form_with url: budget_allocation_plan_path(@source || @budget, **budget_owner_query), method: :patch,
                 scope: :plan, class: "space-y-4", data: { controller: "allocation-plan", turbo: false } do |f| %>
+    <%= hidden_field_tag :source_id, (@source || @budget).id %>
     <%= hidden_field_tag :revision, @plan.revision %>
     <%= hidden_field_tag :reviewed_start, @budget.start_date.strftime("%Y-%m") if @source && @source != @budget %>
     <section class="space-y-2 rounded-xl bg-container p-4 shadow-border-xs">
       <%= label_tag :starts, t("allocation_plans.starts"), class: "text-sm font-medium text-primary" %>
       <%= select_tag :starts, options_for_select(@plan.start_options, @budget.start_date.strftime("%Y-%m")), class: "form-field text-sm w-full" %>
-      <p class="text-sm text-secondary"><%= t("allocation_plans.starts_help") %></p>
+      <%= f.label :scope, t("allocation_plans.scope"), class: "text-sm font-medium text-primary" %>
+      <%= f.select :scope, %w[once repeat range].map { |key| [t("allocation_plans.#{key}"), key] }, { selected: @plan.rules["inherited"] ? "once" : @plan.rules["scope"] }, data: { allocation_plan_target: "scope", action: "change->allocation-plan#refresh" }, class: "form-field__input w-full" %>
+      <div data-allocation-plan-target="range" class="space-y-2">
+        <%= f.select :through, @plan.range_ends.map { |key, date| [l(date, format: :month_year), key] }, { label: t("allocation_plans.through"), selected: @plan.rules["through"] }, class: "form-field__input w-full" %>
+        <p class="text-sm text-secondary"><%= t("allocation_plans.range_help") %></p>
+      </div>
+      <p data-allocation-plan-target="repeat" class="text-xs text-secondary"><%= t("allocation_plans.repeat_help") %></p>
       <% if @replacement %>
         <label class="flex min-h-11 items-center gap-3 text-sm text-primary privacy-sensitive">
           <%= check_box_tag :replace_month, @budget.start_date.iso8601, false, class: "checkbox checkbox--light" %>
@@ -22,7 +30,6 @@
       <% end %>
     </section>
     <% if @changes %>
-      <p hidden data-allocation-plan-target="outdated" role="status" class="text-sm text-secondary"><%= t("allocation_plans.outdated") %></p>
       <section class="space-y-3 rounded-xl bg-container p-4 shadow-border-xs" aria-live="polite" data-allocation-plan-target="preview">
         <h2 class="font-medium text-primary"><%= t("allocation_plans.changes", month: @budget.name) %></h2>
         <% if @changes.empty? %>
@@ -52,13 +59,15 @@
         <% end %>
       </section>
     <% end %>
-    <% if @plan.errors.any? %>
-      <% @plan.errors.full_messages.each do |message| %>
-        <%= render DS::Alert.new(variant: :warning, message: message) %>
+    <div data-allocation-plan-target="preview">
+      <% if @plan.errors.any? %>
+        <% @plan.errors.full_messages.each do |message| %>
+          <%= render DS::Alert.new(variant: :warning, message: message) %>
+        <% end %>
+      <% elsif @budget.initialized? && @budget.allocation_rules.blank? %>
+        <%= render DS::Alert.new(variant: :info, message: t("allocation_plans.convert")) %>
       <% end %>
-    <% elsif @budget.initialized? && @budget.allocation_rules.blank? %>
-      <%= render DS::Alert.new(variant: :info, message: t("allocation_plans.convert")) %>
-    <% end %>
+    </div>
     <section class="space-y-4 rounded-xl bg-container p-4 shadow-border-xs">
       <h2 class="font-medium text-primary"><%= t("allocation_plans.income") %></h2>
       <%= f.select :basis, %w[fixed selected except expected all previous avg3 avg6 avg12].map { |key| [t("allocation_plans.#{key}"), key] },
@@ -109,13 +118,14 @@
         <% end %>
         </div>
       </div>
-      <% if @plan.base %>
-        <div class="flex flex-wrap gap-6 text-sm text-secondary">
-          <% { income: @plan.base, remaining: @plan.unassigned[nil], outside: @plan.rules["basis"] == "selected" ? @budget.actual_income - @plan.base : nil }.compact.each do |key, amount| %>
-            <div><%= t("allocation_plans.#{key}") %><p class="privacy-sensitive text-lg font-medium text-primary"><%= format_money Money.new(amount, @budget.currency) %></p></div>
-          <% end %>
-        </div>
-      <% end %>
+      <div class="flex flex-wrap gap-6 text-sm text-secondary">
+        <% %w[income remaining outside].each do |key| %>
+          <div <%= "hidden" unless @totals[key] %>>
+            <%= t("allocation_plans.#{key}") %>
+            <p data-plan-total="<%= key %>" class="privacy-sensitive text-lg font-medium text-primary"><%= @totals[key] %></p>
+          </div>
+        <% end %>
+      </div>
     </section>
     <p class="text-sm text-secondary"><%= t("allocation_plans.plan_help") %></p>
     <div class="form-field">
@@ -126,7 +136,9 @@
         <%= render "line", row: group.budget_category %>
         <% if group.budget_subcategories.any? %>
           <% left = @plan.unassigned[group.budget_category.category_id] %>
-          <%= render DS::Disclosure.new(align: :left, title: t("allocation_plans.children") + " · " + t("allocation_plans.remaining") + " " + (left ? format_money(Money.new(left, @budget.currency)) : "—"), open: left&.negative?) do %>
+          <% key = "left-#{group.category.id}" %>
+          <% title = safe_join([t("allocation_plans.children"), tag.span(@totals[key], class: "privacy-sensitive", data: { plan_total: key })], " · ") %>
+          <%= render DS::Disclosure.new(align: :left, title: title, open: left&.negative?) do %>
             <div class="space-y-4 border-l border-secondary pl-3">
               <% group.budget_subcategories.each do |child| %>
                 <%= render "line", row: child %>
@@ -136,15 +148,6 @@
         <% end %>
       </section>
     <% end %>
-    <section class="space-y-3 rounded-xl bg-container p-4 shadow-border-xs">
-      <%= f.label :scope, t("allocation_plans.scope"), class: "text-sm font-medium text-primary" %>
-      <%= f.select :scope, %w[once repeat range].map { |key| [t("allocation_plans.#{key}"), key] }, { selected: @plan.rules["inherited"] ? "once" : @plan.rules["scope"] }, data: { allocation_plan_target: "scope", action: "change->allocation-plan#refresh" }, class: "form-field__input w-full" %>
-      <div data-allocation-plan-target="range" class="space-y-2">
-        <%= f.select :through, @plan.range_ends.map { |key, date| [l(date, format: :month_year), key] }, { label: t("allocation_plans.through"), selected: @plan.rules["through"] }, class: "form-field__input w-full" %>
-        <p class="text-sm text-secondary"><%= t("allocation_plans.range_help") %></p>
-      </div>
-      <p class="text-sm text-secondary"><%= t("allocation_plans.repeat_help") %></p>
-    </section>
     <% if @plan.pending_releases.any? %>
       <section class="space-y-3 rounded-xl bg-container p-4 shadow-border-xs">
         <h2 class="font-medium text-primary"><%= t("allocation_plans.release_title") %></h2>
@@ -188,7 +191,11 @@
       <% end %>
     <% end %>
     <div class="md:sticky md:bottom-2 space-y-2 rounded-xl bg-container p-3 shadow-border-xs">
-      <p class="text-xs text-secondary"><%= t("allocation_plans.preview_help") %></p>
+      <p class="text-sm text-secondary" <%= "hidden" unless @totals["remaining"] %>><%= t("allocation_plans.remaining") %>
+        <span class="font-medium tabular-nums text-primary privacy-sensitive" data-plan-total="remaining"><%= @totals["remaining"] %></span>
+      </p>
+      <p role="status" class="min-h-5 text-xs text-secondary privacy-sensitive" data-allocation-plan-target="status"
+         data-failure="<%= t("allocation_plans.failure") %>" data-loading="<%= t("allocation_plans.loading") %>"></p>
       <div class="flex flex-wrap gap-2">
         <%= render DS::Button.new(text: t("allocation_plans.preview"), type: "submit", name: "preview", value: "1", variant: :outline) %>
         <%= render DS::Button.new(text: t("allocation_plans.save"), type: "submit") %>

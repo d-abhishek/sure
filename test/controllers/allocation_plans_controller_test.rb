@@ -14,6 +14,29 @@ class AllocationPlansControllerTest < ActionDispatch::IntegrationTest
     } }
   end
 
+  test "live totals include caps without saving or creating a future month" do
+    @budget.sync_budget_categories
+    @rules[:lines][@child.id][:cap] = "350"
+    assert_no_difference [ "Budget.count", "Budget::Revision.count" ] do
+      patch budget_allocation_plan_path(@budget), params: { live: "1", source_id: @budget.id,
+        starts: @budget.start_date.next_month.strftime("%Y-%m"), plan: @rules }
+      assert_response :success
+      totals = response.parsed_body.fetch("totals")
+      assert_equal "$350.00", totals["amount-#{@child.id}"]
+      assert_equal "Unassigned $650.00", totals["left-#{@parent.id}"]
+    end
+    assert_nil @budget.reload.allocation_rules
+  end
+
+  test "live totals report invalid percentages without a stale parent amount" do
+    @budget.sync_budget_categories
+    @rules[:lines][@parent.id][:value] = "105"
+    patch budget_allocation_plan_path(@budget), params: { live: "1", source_id: @budget.id, plan: @rules }
+    assert_response :success
+    assert_not_empty response.parsed_body.fetch("errors")
+    assert_nil response.parsed_body.fetch("totals")["amount-#{@parent.id}"]
+  end
+
   test "estimates are replaced by matching deposits and an old form cannot overwrite a revision" do
     salary = categories(:income)
     @rules.merge!(basis: "expected", description: "Payroll", sources: [ salary.id ])

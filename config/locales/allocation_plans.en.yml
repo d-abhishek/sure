@@ -16,7 +16,6 @@ en:
     accounts: Accounts (all if empty)
     tags: Tags (any selected)
     history: Recent plan edits
-    outdated: Your plan changed. Preview again to update the comparison.
     changes: "Allocation changes for %{month}"
     changes_help: Child amounts are included in their parent. Estimates use the opening balance currently recorded for this month.
     unchanged: No changes to category amounts or sharing this month.
@@ -26,7 +25,7 @@ en:
     selected: Selected income categories
     sources: Income categories
     source_help: Choose Salary to leave rewards and other income outside the plan. Parent categories include their children.
-    plan_help: Set a fixed amount or a percentage of budget income. Child allocations come out of their parent. Shared children use what remains.
+    plan_help: Percentages use budget income for parents and the parent amount for subcategories. Shared categories use the remainder.
     amount: Amount
     denominator: "Percentage of %{amount}"
     percent: Percentage
@@ -35,7 +34,6 @@ en:
     remaining: Unassigned
     outside: Other income
     starts: Start month
-    starts_help: Choose a past or future month and preview before saving. For a recurring plan, missing months are filled and existing manual months are kept.
     replace_month: "Replace the existing %{month} budget of %{amount}"
     scope: Apply to
     range: A specific range of months
@@ -51,9 +49,10 @@ en:
     once: This month only
     repeat: This month and following months
     repeat_help: Existing manual budgets stay unchanged. Later recurring plans take precedence. Open each month to calculate its amounts.
-    preview: Preview amounts
+    loading: Updating amounts…
+    failure: Could not refresh amounts. Review changes to try again.
+    preview: Review changes
     save: Save plan
-    preview_help: Preview to recalculate amounts before saving.
     previous: Previous month’s income
     avg3: Average of last 3 months
     avg6: Average of last 6 months
@@ -61,7 +60,7 @@ en:
     extras: Additional income rules
     source: Income source
     target: Destination
-    extra_help: Split other categories across funded destinations. Enter a percentage per row. Preview to add more rows. Avoid overlapping income sources.
+    extra_help: Split other categories across funded destinations. Enter a percentage per row. Review changes to add more rows. Avoid overlapping income sources.
     options: Rollover options
     deficit: Deduct overspending next month
     cap: Stop contributing at (optional)

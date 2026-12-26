@@ -120,15 +120,23 @@ class Budget::AllocationPlan
 
   # Compare against the selected month's stored allocations. Apply caps in
   # child-first order, keeping the scheduled rules intact for future months.
-  def allocation_changes
+  def proposed_amounts
+    return amounts if errors.any? || amounts.empty?
+
     proposed = amounts.dup
-    groups.flat_map do |group|
+    groups.each do |group|
       parent = group.budget_category
       children = group.budget_subcategories
       children.each { |child| apply_preview_cap(child, proposed, 0) }
       apply_preview_cap(parent, proposed, children.sum { |child| proposed.fetch(child.category_id) })
+    end
+    proposed
+  end
 
-      [ parent, *children ].filter_map do |row|
+  def allocation_changes
+    proposed = proposed_amounts
+    groups.flat_map do |group|
+      [ group.budget_category, *group.budget_subcategories ].filter_map do |row|
         before = row.budgeted_spending.to_d
         after = proposed.fetch(row.category_id)
         shared_before = row.inherits_parent_budget?
