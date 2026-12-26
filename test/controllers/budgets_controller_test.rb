@@ -88,6 +88,14 @@ class BudgetsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href=?]", budget_budget_category_path(budget, parent_budget_category), text: /Over by:\s*\$91\.90/
     assert_select "a[href=?]", budget_budget_category_path(budget, shared_budget_category), count: 0
+
+    create_transaction(category: shared_category, amount: 25)
+    get budget_url(Budget.date_to_param(Date.current))
+    assert_select "[data-budget-filter-target=overBudget] details[open]" do
+      assert_select "a[href=?]", budget_budget_category_path(budget, shared_budget_category), text: /Shared\s*\$25\.00/
+      assert_select "div", text: /Directly in Vehicle budget presentation\s*\$190\.90/
+    end
+    assert_select "[data-budget-filter-target=onTrack] a[href=?]", budget_budget_category_path(budget, shared_budget_category), count: 0
   end
 
   # The pill, the bar and the remaining figure all read near_limit?, so a line

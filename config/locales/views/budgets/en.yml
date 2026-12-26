@@ -48,6 +48,11 @@ en:
       currency_warning: "%{currencies} balances aren't included because no exchange rate to %{currency} is available yet."
     show:
       categories:
+        breakdown:
+          one: Spending breakdown · 1 subcategory
+          other: Spending breakdown · %{count} subcategories
+        direct: "Directly in %{name}"
+        credits: "Net credits in %{name}"
         amount: Amount
         edit: Edit
         title: Categories

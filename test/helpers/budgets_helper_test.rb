@@ -59,6 +59,21 @@ class BudgetsHelperTest < ActionView::TestCase
     assert_includes group.budget_subcategories.map(&:category_id), @child_category.id
   end
 
+  test "an overspent parent includes shared spending and a funded child only once" do
+    sibling = Category.create!(name: "Home", family: @family, parent: @parent_category)
+    BudgetCategory.create!(budget: @budget, category: sibling, budgeted_spending: 40, currency: "USD")
+    [ [ @child_category, 190 ], [ sibling, 20 ], [ @parent_category, 15 ] ].each do |category, amount|
+      Entry.create!(account: accounts(:depository), entryable: Transaction.create!(category:),
+        date: Date.current, name: "Expense", amount:, currency: "USD")
+    end
+
+    state = budget_categories_view_state(Budget.find(@budget.id))
+    group = state[:over_budget_groups].find { |g| g.category == @parent_category }
+    assert_equal [ @child_category, sibling ], group.budget_subcategories.map(&:category)
+    assert_equal 225, group.budget_category.actual_spending
+    refute state[:on_track_groups].any? { |g| g.category == @parent_category }
+  end
+
   test "keeps group when only subcategory is over budget" do
     parent = Category.create!(
       name: "Helper Group Parent #{SecureRandom.hex(4)}",
