@@ -21,7 +21,8 @@ class SavedView
   def amount(totals)
     case measure
     when "income" then totals.income_money
-    when "contributions" then totals.transfer_outflow_money + totals.expense_money
+    when "contributions"
+      totals.transfer_outflow_money + totals.expense_money + totals.transfer_inflow_money + totals.income_money
     when "net" then totals.expense_money - totals.income_money
     else totals.expense_money
     end

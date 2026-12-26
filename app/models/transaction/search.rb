@@ -246,14 +246,6 @@ class Transaction::Search
       # Scope to accessible accounts when provided (including an empty array, which should yield no results)
       query = query.where(entries: { account_id: accessible_account_ids }) unless accessible_account_ids.nil?
 
-      if contributions_only
-        # A manually categorized payment need not be a paired transfer.
-        # Match either signal in a single query so a tagged leg counts once.
-        names = Category.all_investment_contributions_names.map(&:downcase)
-        contribution_ids = family.categories.where("LOWER(categories.name) IN (?)", names).select(:id)
-        query = query.where(kind: "investment_contribution").or(query.where(category_id: contribution_ids))
-          .where("entries.amount > 0").where(entries: { excluded: false })
-      end
       query = apply_active_accounts_filter(query, active_accounts_only)
       query = self.class.apply_category_filter(query, categories, family)
       query = self.class.apply_type_filter(query, types)
@@ -276,7 +268,7 @@ class Transaction::Search
       query = query.where(NATURE_CONDITIONS.fetch(nature)) if NATURE_CONDITIONS.key?(nature)
       query = query.where(id: budget.reportable_transactions.select(:id)) if budget
 
-      query
+      contributions_only ? contribution_rows(query) : query
     end
   end
 
@@ -294,7 +286,7 @@ class Transaction::Search
       # old logic (or by the merged-in branch) must not be loaded into the
       # new Totals: the field sets differ, and a size mismatch makes
       # Marshal.load raise a TypeError that the cache store does not rescue.
-      version = contributions_only ? "contributions-v2" : "v5"
+      version = contributions_only ? "contributions-v3" : "v5"
       Rails.cache.fetch("transaction_search_totals/#{version}/#{ExchangeRate::CONVERSION_CACHE_VERSION}/#{cache_key_base}") do
         # The list still shows scheduled entries, so count how many the totals
         # left out -- the summary uses it to say how many of the listed rows
@@ -378,9 +370,15 @@ class Transaction::Search
     scope = scope.where.not(kind: Transaction::TRANSFER_KINDS) unless contributions_only
     scope = scope.where("entries.amount < 0") if measure == "income"
     scope = scope.where("entries.amount > 0") if measure == "expenses"
-    sign = measure == "income" ? -1 : 1
+    amount = if contributions_only
+      "ABS(entries.amount)"
+    elsif measure == "income"
+      "-entries.amount"
+    else
+      "entries.amount"
+    end
     scope.group(Arel.sql("DATE_TRUNC('month', entries.date)::date"), "transactions.category_id")
-      .sum(Arel.sql("entries.amount * #{sign} * #{rate}"))
+      .sum(Arel.sql("#{amount} * #{rate}"))
   end
 
   # Generate cache key based on search filters and family state
@@ -401,6 +399,22 @@ class Transaction::Search
   end
 
   private
+    # Prefer the outgoing leg only when it also matches this view. A broker-only
+    # view can still show the labelled deposit when the cash account is absent.
+    def contribution_rows(query)
+      names = Category.all_investment_contributions_names.map(&:downcase)
+      contribution_ids = family.categories.where("LOWER(categories.name) IN (?)", names).select(:id)
+      eligible = query.where(entries: { excluded: false }).excluding_pending
+      labelled = eligible.where(investment_activity_label: "Contribution")
+      outgoing = eligible.where(kind: "investment_contribution")
+        .or(eligible.where(category_id: contribution_ids)).or(labelled).where("entries.amount > 0")
+      paired = Transfer.confirmed.where(outflow_transaction_id: outgoing.select(:id)).select(:inflow_transaction_id)
+      incoming = labelled.where("entries.amount < 0").where.not(id: paired)
+      parent_legs = Entry.where(entryable_type: "Transaction", entryable_id: paired).select(:id)
+      outgoing.or(incoming.where(entries: { parent_entry_id: nil }))
+        .or(incoming.where.not(entries: { parent_entry_id: parent_legs }))
+    end
+
     Totals = Data.define(
       :count,
       :excluded_scheduled_count,

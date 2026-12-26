@@ -44,6 +44,31 @@ class SavedViewsControllerTest < ActionDispatch::IntegrationTest
     assert_empty SavedView.for_user(@user.reload)
   end
 
+  test "contribution labels count independently or once per linked transfer within the chosen accounts" do
+    incoming = entries(:transfer_in)
+    outgoing = entries(:transfer_out)
+    transfers(:one).update_column(:status, "confirmed")
+    incoming.entryable.update!(investment_activity_label: "Contribution", kind: "funds_movement")
+    outgoing.entryable.update!(kind: "investment_contribution")
+    deposit = create_transaction(amount: -80)
+    deposit.entryable.update!(investment_activity_label: "Contribution")
+    create_transaction(amount: -40).entryable.update!(investment_activity_label: "Dividend")
+    create_transaction(amount: 50).entryable.update!(investment_activity_label: "Buy")
+    view = SavedView.new(name: "Investments", measure: "contributions", period: "all")
+    assert view.save_for(@user)
+    get saved_view_path(view)
+    assert_response :success
+    assert_select "a[href=?]", entry_path(deposit)
+    assert_select "a[href=?]", entry_path(outgoing)
+    assert_select "a[href=?]", entry_path(incoming), count: 0
+    assert_match "$180.00", response.body
+    view.account_ids = [ incoming.account_id ]
+    assert view.save_for(@user)
+    get saved_view_path(view)
+    assert_select "a[href=?]", entry_path(incoming)
+    assert_match "$100.00", response.body
+  end
+
   test "investment contributions combine categorized payments and outgoing transfers once" do
     category = @user.family.investment_contributions_category
     payment = create_transaction(category:, amount: 125)

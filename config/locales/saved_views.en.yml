@@ -10,7 +10,7 @@ en:
     used: Plan used
     measure: Track
     measure_help: Net spending subtracts all matching inflows. Filter to spending categories to include refunds.
-    contribution_help: Includes outgoing investment transfers and payments categorized as Investment Contributions. Leave categories empty to see both.
+    contribution_help: Includes outgoing investment transfers, payments categorized as Investment Contributions and transactions labelled Contribution. Linked transfers count once.
     find_category: Find a category
     measures:
       expenses: Expenses
