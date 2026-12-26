@@ -197,6 +197,8 @@ class Transaction::Search
   attribute :active_accounts_only, :boolean, default: true
 
   # Filters the web list leaves at their defaults; the API sets them.
+  attribute :excluded_categories
+  attribute :contributions_only, :boolean
   attribute :excluded, :boolean
   # Exact ids. In category_ids, merchant_ids and tag_ids nil is no filter and
   # an empty list matches nothing. The API's account list goes into the web
@@ -244,6 +246,7 @@ class Transaction::Search
       # Scope to accessible accounts when provided (including an empty array, which should yield no results)
       query = query.where(entries: { account_id: accessible_account_ids }) unless accessible_account_ids.nil?
 
+      query = query.where(kind: "investment_contribution").where("entries.amount > 0") if contributions_only
       query = apply_active_accounts_filter(query, active_accounts_only)
       query = self.class.apply_category_filter(query, categories, family)
       query = self.class.apply_type_filter(query, types)
@@ -258,6 +261,9 @@ class Transaction::Search
       query = EntrySearch.apply_amount_filter(query, amount, amount_operator)
       query = EntrySearch.apply_accounts_filter(query, accounts, account_ids)
       query = apply_id_filters(query)
+      if excluded_categories.present?
+        query = query.where("transactions.category_id IS NULL OR transactions.category_id NOT IN (?)", excluded_categories)
+      end
       query = apply_signed_amount_filters(query)
       query = query.where(entries: { excluded: }) unless excluded.nil?
       query = query.where(NATURE_CONDITIONS.fetch(nature)) if NATURE_CONDITIONS.key?(nature)
@@ -356,6 +362,17 @@ class Transaction::Search
       .where.not(kind: Transaction::TRANSFER_KINDS)
       .where.not(entries: { amount: 0 })
       .distinct.pluck("entries.currency")
+  end
+
+  def monthly_breakdown(measure)
+    rate = ExchangeRate.rate_sql(from: "entries.currency", to: ActiveRecord::Base.connection.quote(family.currency), on: "entries.date")
+    scope = totals_scope.where(entries: { excluded: false })
+    scope = scope.where.not(kind: Transaction::TRANSFER_KINDS) unless contributions_only
+    scope = scope.where("entries.amount < 0") if measure == "income"
+    scope = scope.where("entries.amount > 0") if measure == "expenses"
+    sign = measure == "income" ? -1 : 1
+    scope.group(Arel.sql("DATE_TRUNC('month', entries.date)::date"), "transactions.category_id")
+      .sum(Arel.sql("entries.amount * #{sign} * #{rate}"))
   end
 
   # Generate cache key based on search filters and family state

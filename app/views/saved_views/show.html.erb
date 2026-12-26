@@ -1,0 +1,46 @@
+<div class="space-y-4 pb-8">
+  <%= render DS::Link.new(text: t("saved_views.title"), href: saved_views_path, variant: :subtle, icon: "arrow-left") %>
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="break-words text-xl font-medium text-primary privacy-sensitive"><%= @view.name %></h1>
+    <div class="flex items-center gap-2">
+      <%= render DS::Link.new(text: t("saved_views.duplicate"), href: new_saved_view_path(copy: @view.id), variant: :outline, icon: "copy") %>
+      <%= render DS::Link.new(text: t("saved_views.edit_view"), href: edit_saved_view_path(@view), variant: :outline, icon: "pencil") %>
+    </div>
+  </header>
+  <% if @view.errors.any? %>
+    <p class="text-secondary"><%= t("saved_views.unavailable") %></p>
+  <% else %>
+    <nav class="flex flex-wrap gap-2" aria-label="<%= t("saved_views.period") %>">
+      <% @periods.each do |key| %>
+        <%= render DS::Link.new(text: t("saved_views.periods.#{key}"), size: :sm,
+              variant: key == @view.period ? :primary : :outline,
+              href: saved_view_path(@view, period: key), aria: { current: key == @view.period }) %>
+      <% end %>
+    </nav>
+    <% if @view.period == "custom" %>
+      <p class="text-sm text-secondary"><%= l(@view.start_date) %> – <%= l(@view.end_date) %></p>
+    <% end %>
+    <%= render "shared/exchange_rate_notes", family: Current.family %>
+    <%= render "transactions/summary", totals: @totals, transactions_count: @totals.count %>
+    <%= render "analysis", view: @view, analysis: @analysis, previous: @previous %>
+    <% if @selection %>
+      <%= render DS::Link.new(text: @selection, icon: "x", variant: :outline, href: saved_view_path(@view, period: @view.period)) %>
+    <% end %>
+    <section class="rounded-xl bg-container px-4 shadow-border-xs">
+      <% if @transactions.empty? %>
+        <p class="py-10 text-center text-secondary"><%= t("saved_views.none") %></p>
+      <% end %>
+      <% @transactions.each do |transaction| %>
+        <% entry = transaction.entry %>
+        <%= link_to entry_path(entry), data: { turbo_frame: "drawer" }, class: "focus-ring flex items-center justify-between gap-3 border-b border-secondary py-3 last:border-0" do %>
+          <div class="min-w-0 privacy-sensitive">
+            <p class="truncate text-sm font-medium text-primary"><%= entry.name %></p>
+            <p class="truncate text-xs text-secondary"><%= [l(entry.date), entry.account.name, transaction.category&.display_name].compact.join(" · ") %></p>
+          </div>
+          <span class="shrink-0 text-sm font-medium tabular-nums text-primary privacy-sensitive"><%= format_money(-entry.amount_money) %></span>
+        <% end %>
+      <% end %>
+    </section>
+    <%= render "shared/pagination", pagy: @pagy if @pagy.pages > 1 %>
+  <% end %>
+</div>

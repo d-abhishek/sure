@@ -4,6 +4,7 @@
     <div class="flex items-center gap-5">
       <div class="flex items-center gap-2">
         <%= render DS::Menu.new do |menu| %>
+          <% menu.with_item(variant: "link", text: t("saved_views.title"), href: saved_views_path, icon: "bookmark", data: { turbo_frame: :_top }) %>
           <% unless Current.user&.guest? %>
             <% menu.with_item(variant: "link", text: t(".new_rule"), href: new_rule_path(resource_type: "transaction"), icon: "plus", data: { turbo_frame: :modal }) %>
           <% end %>

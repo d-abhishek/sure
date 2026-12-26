@@ -1,0 +1,22 @@
+<%= turbo_frame_tag "saved_view_summary_#{@view.id}" do %>
+  <% if @totals %>
+    <% if @view.measure != "expenses" %>
+      <span class="block text-xs text-secondary"><%= t("saved_views.measures.#{@view.measure}") %></span>
+      <span class="block text-sm tabular-nums text-primary privacy-sensitive"><%= @view.amount(@totals).format %></span>
+    <% else %>
+    <% transfers = @totals.count.positive? && @totals.transfer_count == @totals.count %>
+    <% income = @view.types == ["income"] %>
+    <% label, amount = if transfers
+         ["outflow", @totals.transfer_outflow_money]
+       elsif income
+         ["income", @totals.income_money]
+       else
+         ["expenses", @totals.expense_money]
+       end %>
+    <span class="block text-xs text-secondary"><%= t("transactions.summary.#{label}") %></span>
+    <span class="block text-sm tabular-nums text-primary privacy-sensitive"><%= amount.format %></span>
+    <% end %>
+  <% else %>
+    <%= icon "alert-circle", size: "sm" %>
+  <% end %>
+<% end %>

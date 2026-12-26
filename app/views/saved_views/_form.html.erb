@@ -1,0 +1,48 @@
+<%# locals: (view:) %>
+<div class="mx-auto max-w-2xl space-y-4 pb-8">
+  <%= render DS::Link.new(text: t("saved_views.title"), href: saved_views_path, variant: :subtle, icon: "arrow-left") %>
+  <h1 class="text-xl font-medium text-primary"><%= t(view.persisted? ? "saved_views.edit_view" : "saved_views.new_view") %></h1>
+  <%= styled_form_with model: view, class: "space-y-4", data: { controller: "saved-view", turbo: false } do |f| %>
+    <%= render "shared/form_errors", model: view if view.errors.any? %>
+    <section class="space-y-3 rounded-xl bg-container p-4 shadow-border-xs">
+      <%= f.text_field :name, label: t("saved_views.name"), required: true, maxlength: 64 %>
+      <%= f.select :period, SavedView::PERIODS.map { |key| [t("saved_views.periods.#{key}"), key] }, { label: t("saved_views.period") }, { data: { saved_view_target: "period", action: "change->saved-view#refresh" } } %>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" data-saved-view-target="dates">
+        <%= f.date_field :start_date, label: t("saved_views.start") %>
+        <%= f.date_field :end_date, label: t("saved_views.finish") %>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-primary"><%= f.check_box :pinned, class: "checkbox checkbox--light" %><%= t("saved_views.pinned") %></label>
+    </section>
+    <section class="space-y-3 rounded-xl bg-container p-4 shadow-border-xs">
+      <%= f.select :measure, SavedView::MEASURES.map { |key| [t("saved_views.measures.#{key}"), key] }, { label: t("saved_views.measure") } %>
+      <p class="text-sm text-secondary"><%= t("saved_views.measure_help") %></p>
+      <%= f.text_field :search, label: t("saved_views.search"), maxlength: 120 %>
+      <p class="text-sm text-secondary"><%= t("saved_views.filters") %></p>
+      <% @choices.each do |key, choices| %>
+        <%= render DS::Disclosure.new(title: t("saved_views.#{key}"), align: :left, open: key == :category_ids,
+              class: "rounded-lg bg-surface-inset p-3") do %>
+          <div class="max-h-64 overflow-y-auto pb-2">
+            <%= f.collection_check_boxes key, choices, :first, :last do |option| %>
+              <%= option.label(class: "flex min-h-11 cursor-pointer items-center gap-3 text-sm text-primary") do %>
+                <%= option.check_box(class: "checkbox checkbox--light") %><%= option.text %>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+        <% if key == :category_ids %>
+          <label class="flex items-center gap-2 text-sm text-primary"><%= f.check_box :descendants, class: "checkbox checkbox--light" %><%= t("saved_views.descendants") %></label>
+        <% end %>
+      <% end %>
+    </section>
+    <% if @preview %>
+      <p tabindex="-1" autofocus class="rounded-xl bg-container p-4 text-sm text-primary privacy-sensitive"><%= t("saved_views.result", count: @preview.count, amount: format_money(view.amount(@preview)), measure: t("saved_views.measures.#{view.measure}")) %></p>
+    <% end %>
+    <div class="flex flex-wrap gap-2">
+      <%= f.submit t("saved_views.save") %>
+      <%= render DS::Button.new(text: t("saved_views.preview"), variant: :outline, type: "submit", name: "preview", value: "1") %>
+    </div>
+  <% end %>
+  <% if view.persisted? %>
+    <%= render DS::Button.new(text: t("saved_views.remove"), href: saved_view_path(view), method: :delete, variant: :outline, data: { turbo_confirm: t("saved_views.confirm") }) %>
+  <% end %>
+</div>

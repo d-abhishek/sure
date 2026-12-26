@@ -1,0 +1,26 @@
+<div class="space-y-4 pb-6">
+  <header class="flex items-center justify-between gap-3">
+    <h1 class="text-xl font-medium text-primary"><%= t("saved_views.title") %></h1>
+    <%= render DS::Link.new(text: t("saved_views.new_view"), href: new_saved_view_path, icon: "plus") %>
+  </header>
+  <% if @views.empty? %>
+    <p class="rounded-xl bg-container shadow-border-xs px-6 py-12 text-center text-secondary"><%= t("saved_views.empty") %></p>
+  <% else %>
+    <%= render "saved_views/cards", views: @views %>
+    <% if @views.many? %>
+      <%= render DS::Disclosure.new(title: t("saved_views.order"), align: :left, variant: :card) do %>
+        <% @views.each_with_index do |view, index| %>
+          <div class="flex items-center gap-2 py-2">
+            <span class="min-w-0 flex-1 truncate text-sm text-primary privacy-sensitive"><%= view.name %></span>
+            <% %w[up down].each do |direction| %>
+              <%= render DS::Button.new(icon: "arrow-#{direction}", variant: :outline, method: :patch,
+                    href: move_saved_view_path(view, direction: direction),
+                    disabled: direction == "up" ? index.zero? : index == @views.length - 1,
+                    aria: { label: t("saved_views.#{direction}", name: view.name) }) %>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

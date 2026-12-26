@@ -1,0 +1,14 @@
+<%# locals: (views:) %>
+<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+  <% views.each do |view| %>
+    <%= link_to saved_view_path(view), class: "focus-ring flex items-center gap-3 rounded-xl bg-container p-4 shadow-border-xs hover:bg-surface-inset" do %>
+      <%= icon(view.pinned ? "pin" : "bookmark") %>
+      <div class="min-w-0 flex-1">
+        <p class="truncate font-medium text-primary privacy-sensitive"><%= view.name %></p>
+        <p class="text-sm text-secondary"><%= t("saved_views.periods.#{view.period}") %></p>
+      </div>
+      <%= turbo_frame_tag "saved_view_summary_#{view.id}", src: summary_saved_view_path(view), loading: :lazy, target: "_top", class: "text-right" %>
+      <%= icon "chevron-right", size: "sm" %>
+    <% end %>
+  <% end %>
+</div>

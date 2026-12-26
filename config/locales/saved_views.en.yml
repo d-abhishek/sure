@@ -1,0 +1,56 @@
+en:
+  saved_views:
+    excluded_categories: Exclude categories
+    preview: Preview results
+    result: "%{measure} · %{amount} · %{count} matching entries"
+    average: "%{amount} per complete calendar month"
+    planned: Planned
+    opening: Opening carry
+    variance: Plan less spending
+    used: Plan used
+    measure: Track
+    measure_help: Net spending subtracts all matching inflows. Filter to spending categories to include refunds. Contributions use only investment contribution outflows and override transaction types.
+    measures:
+      expenses: Expenses
+      net: Net spending
+      income: Income
+      contributions: Investment contributions
+    comparison: "%{change} compared with %{amount} in the preceding period of equal length"
+    month: By month
+    category: By category
+    unassigned: Uncategorized
+    title: Saved views
+    order: Reorder views
+    up: Move %{name} up
+    down: Move %{name} down
+    new_view: New view
+    edit_view: Edit view
+    save: Save view
+    remove: Delete view
+    confirm: Delete this view? Your transactions will stay unchanged.
+    empty: Save a group of transactions to track spending or income over time.
+    unavailable: A filter is no longer available. Review your filters before continuing.
+    none: No transactions matched these filters.
+    name: View name
+    search: Search transactions
+    period: Period
+    pinned: Pin to dashboard
+    descendants: Include subcategories
+    duplicate: Duplicate
+    start: From
+    finish: Through
+    filters: Leave a group empty to include all options.
+    category_ids: Categories
+    account_ids: Accounts
+    tag_ids: Tags
+    types: Transaction types
+    expense: Expense
+    income: Income
+    transfer: Transfer
+    periods:
+      "30": Last 30 days
+      "90": Last 90 days
+      year: Year to date
+      trailing_year: Last 12 months
+      all: All time
+      custom: Custom dates

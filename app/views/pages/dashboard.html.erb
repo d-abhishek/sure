@@ -57,6 +57,14 @@
   </div>
 <% end %>
 
+<% pinned_views = SavedView.for_user(Current.user).select(&:pinned) %>
+<% if pinned_views.any? %>
+  <section class="mb-4 space-y-3">
+    <%= render DS::Link.new(text: t("saved_views.title"), href: saved_views_path, variant: :subtle, icon: "bookmark") %>
+    <%= render "saved_views/cards", views: pinned_views %>
+  </section>
+<% end %>
+
 <%= turbo_frame_tag "dashboard_sections", target: "_top" do %>
   <%= render "shared/exchange_rate_notes", family: Current.family, classes: "mb-4" %>
 

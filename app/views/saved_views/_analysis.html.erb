@@ -1,0 +1,44 @@
+<%# locals: (view:, analysis:, previous:) %>
+<section class="space-y-3 rounded-xl bg-container p-4 shadow-border-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-medium text-primary"><%= t("saved_views.measures.#{view.measure}") %></h2>
+    <span class="text-xl font-medium tabular-nums text-primary privacy-sensitive"><%= format_money view.amount(@totals) %></span>
+  </div>
+  <% if @average %>
+    <p class="text-sm text-secondary privacy-sensitive"><%= t("saved_views.average", amount: format_money(Money.new(@average, Current.family.currency))) %></p>
+  <% end %>
+  <% if @comparison %>
+    <% planned, opening = @comparison %>
+    <% actual = view.amount(@totals).amount %>
+    <div class="grid grid-cols-2 gap-3 text-sm text-secondary privacy-sensitive lg:grid-cols-4">
+      <% { planned: planned, opening: opening, variance: planned - actual }.each do |key, amount| %>
+        <div><%= t("saved_views.#{key}") %><p class="font-medium tabular-nums text-primary"><%= format_money Money.new(amount, Current.family.currency) %></p></div>
+      <% end %>
+      <div><%= t("saved_views.used") %><p class="font-medium tabular-nums text-primary"><%= number_to_percentage(actual * 100 / planned, precision: 1) %></p></div>
+    </div>
+  <% end %>
+  <% if previous && previous.amount.positive? %>
+    <p class="text-sm text-secondary privacy-sensitive">
+      <%= t("saved_views.comparison", amount: format_money(previous), change: number_to_percentage(100 * (view.amount(@totals).amount - previous.amount) / previous.amount, precision: 1)) %>
+    </p>
+  <% end %>
+  <% analysis.each do |dimension, values| %>
+    <% next if values.empty? %>
+    <% peak = values.values.map(&:abs).max %>
+    <%= render DS::Disclosure.new(title: t("saved_views.#{dimension}"), align: :left, variant: :card_inset, open: values.size <= 6) do %>
+      <ul class="max-h-72 space-y-3 overflow-y-auto">
+        <% values.each do |key, amount| %>
+          <% label = dimension == :month ? l(key, format: :month_year) : @labels[key] || t("saved_views.unassigned") %>
+          <li class="privacy-sensitive">
+            <%= link_to saved_view_path(view, period: view.period, dimension => key || "none"), class: "focus-ring block rounded-md text-sm text-primary hover:underline" do %>
+              <span class="flex justify-between gap-3"><span class="truncate"><%= label %></span><span class="shrink-0 tabular-nums"><%= format_money Money.new(amount, Current.family.currency) %></span></span>
+              <% if peak.positive? %>
+                <progress aria-label="<%= label %>" class="block h-1 w-full" value="<%= amount.abs %>" max="<%= peak %>"></progress>
+              <% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+</section>
