@@ -21,18 +21,12 @@
 
       <% if editable %>
         <div class="ml-auto shrink-0">
-          <%# The budget donut's trailing pencil (_budget_donut.html.erb) labels
-              the VALUE itself ("$12,850 ✎" — click the number to edit it).
-              This button's label is a static action ("Edit budget"), which
-              takes a leading icon everywhere else in the app: the categories
-              "Edit" on this same page (budgets/show.html.erb) and "Edit
-              split" (transactions/show.html.erb) both do. %>
           <%= render DS::Link.new(
             text: t(".edit_budget"),
             variant: "secondary",
             size: "sm",
             icon: "pencil",
-            href: edit_budget_path(budget, **budget_owner_query)
+            href: budget.allocation_rules.present? ? edit_budget_allocation_plan_path(budget, **budget_owner_query) : edit_budget_path(budget, **budget_owner_query)
           ) %>
         </div>
       <% end %>

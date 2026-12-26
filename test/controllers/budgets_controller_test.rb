@@ -96,6 +96,12 @@ class BudgetsControllerTest < ActionDispatch::IntegrationTest
       assert_select "div", text: /Directly in Vehicle budget presentation\s*\$190\.90/
     end
     assert_select "[data-budget-filter-target=onTrack] a[href=?]", budget_budget_category_path(budget, shared_budget_category), count: 0
+
+    get budget_budget_category_path(budget, shared_budget_category)
+    assert_response :success
+    assert_select "span", text: /Shared with Vehicle budget presentation/
+    assert_select "dt", text: "Remaining in shared budget"
+    assert_select "dt", text: "Budgeted", count: 0
   end
 
   # The pill, the bar and the remaining figure all read near_limit?, so a line

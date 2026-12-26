@@ -1,3 +1,4 @@
+<% shared_parent = @budget_category.parent_budget_category if @budget_category.inherits_parent_budget? %>
 <%= render DS::Dialog.new(variant: :drawer) do |dialog| %>
   <% dialog.with_header do %>
     <div>
@@ -11,13 +12,17 @@
           <span class="text-primary privacy-sensitive">
             <%= format_money(@budget_category.actual_spending_money) %>
           </span>
-          <span>/</span>
-          <span class="privacy-sensitive"><%= format_money(@budget_category.budgeted_spending_money) %></span>
+          <% if shared_parent %>
+            <span>· <%= t(".shared_with", name: shared_parent.category.display_name) %></span>
+          <% else %>
+            <span>/</span>
+            <span class="privacy-sensitive"><%= format_money(@budget_category.budgeted_spending_money) %></span>
+          <% end %>
         </p>
       <% end %>
     </div>
 
-    <% if @budget_category.budget.initialized? %>
+    <% if @budget_category.budget.initialized? && !shared_parent %>
       <div class="ml-auto w-10 h-10">
         <%= render "budget_categories/budget_category_donut",
                     budget_category: @budget_category %>
@@ -57,7 +62,12 @@
             </dd>
           </div>
 
-          <% if @budget_category.budget.initialized? %>
+          <% if shared_parent && @budget.initialized? %>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <dt class="text-secondary"><%= t(".shared_remaining") %></dt>
+              <dd class="font-medium tabular-nums text-primary privacy-sensitive"><%= format_money @budget_category.available_to_spend_money %></dd>
+            </div>
+          <% elsif @budget_category.budget.initialized? %>
             <div class="flex items-center justify-between text-sm">
               <dt class="text-secondary"><%= t(".status") %></dt>
               <% if @budget_category.available_to_spend.negative? %>

@@ -29,6 +29,9 @@
         <li class="flex justify-between gap-2"><span class="truncate"><%= account.name %></span><span class="shrink-0"><%= synced ? l(synced, format: :short) : t("allocation_plans.no_sync") %></span></li>
       <% end %>
     </ul>
+    <% if preview_features_enabled? %>
+      <%= render DS::Link.new(text: t("budgets.available_cash.goals_link"), href: goals_path, variant: :subtle, size: :sm, icon: "arrow-right", icon_position: :right) %>
+    <% end %>
     <p class="mt-3 text-xs text-secondary"><%= t(preview_features_enabled? ? "allocation_plans.goal_note" : "allocation_plans.no_goals") %></p>
   <% end %>
 </section>

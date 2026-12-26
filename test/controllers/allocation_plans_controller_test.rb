@@ -257,6 +257,19 @@ class AllocationPlansControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, @budget.reload.budget_categories.find_by!(category: @child).rolled_over_amount
   end
 
+  test "planned budgets have one editor and a single household cash estimate" do
+    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
+    save_plan
+    get budget_path(@budget)
+    assert_response :success
+    assert_select "a[href=?]", edit_budget_allocation_plan_path(@budget), count: 1
+    assert_select "a[href=?]", edit_budget_path(@budget), count: 0
+    assert_select "a[href=?]", budget_budget_categories_path(@budget), count: 0
+    assert_select "h2", text: I18n.t("allocation_plans.free"), count: 1
+    assert_select "h2", text: I18n.t("budgets.available_cash.heading"), count: 0
+    assert_select "a[href=?]", goals_path
+  end
+
   test "a child can carry overspending without increasing the parent" do
     create_transaction(category: @child, amount: 650)
     @rules[:scope] = "repeat"

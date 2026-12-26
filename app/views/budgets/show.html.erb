@@ -7,7 +7,8 @@
 
   <div class="space-y-4">
     <%= render "shared/form_errors", model: @budget if @budget.errors.any? %>
-    <% if @editable %>
+    <% planned = @budget.allocation_rules.present? %>
+    <% if @editable && !planned %>
       <div class="flex justify-end">
         <%= render DS::Link.new(text: t("allocation_plans.open"), icon: "sliders-horizontal", variant: :outline,
               href: edit_budget_allocation_plan_path(@budget, **budget_owner_query)) %>
@@ -53,21 +54,20 @@
       <% end %>
     </div>
 
-    <%= render "budgets/funds", budget: @budget if @budget.allocation_rules.present? %>
-
-    <%# Goals live behind the preview flag, so a panel that subtracts what they
-        claim — and links to them — must too, or it points at a page the reader
-        cannot reach and explains a subtraction they have no way to inspect. %>
-    <% if preview_features_enabled? %>
+    <% summary = Budget::Reservations.new(@budget, include_goals: preview_features_enabled?) if planned %>
+    <% if summary&.cash %>
+      <%= render "budgets/reservations", budget: @budget, summary: summary %>
+    <% elsif preview_features_enabled? %>
       <%= render "budgets/available_cash", budget: @budget %>
     <% end %>
+    <%= render "budgets/funds", budget: @budget, summary: summary if summary %>
 
     <%# Bottom Section: Categories full width %>
     <% has_over_budget = budget_has_over_budget?(@budget) %>
     <%= content_tag :div,
       class: "w-full bg-container rounded-xl shadow-border-xs p-4",
       data: (has_over_budget ? { controller: "budget-filter" } : {}) do %>
-      <div class="flex items-center mb-4 flex-nowrap justify-between">
+      <div class="flex items-center mb-4 gap-2 flex-wrap justify-between">
         <h2 class="text-lg font-medium shrink-0">
           <%= t("budgets.show.categories.title") %>
         </h2>
@@ -81,10 +81,10 @@
         <div class="<%= has_over_budget ? "shrink-0 flex justify-end whitespace-nowrap" : "ml-auto" %>">
           <% if @budget.initialized? && @editable %>
             <%= render DS::Link.new(
-              text: t("budgets.show.categories.edit"),
+              text: planned ? t("plans.budget_card.edit_budget") : t("budgets.show.categories.edit"),
               variant: "secondary",
               icon: "settings-2",
-              href: budget_budget_categories_path(@budget, **budget_owner_query)
+              href: planned ? edit_budget_allocation_plan_path(@budget, **budget_owner_query) : budget_budget_categories_path(@budget, **budget_owner_query)
             ) %>
           <% end %>
         </div>

@@ -1,6 +1,4 @@
-<%# locals: (budget:) %>
-<% summary = Budget::Reservations.new(budget, include_goals: preview_features_enabled?) %>
-<%= render "budgets/reservations", budget: budget, summary: summary if summary.cash %>
+<%# locals: (budget:, summary:) %>
 <% funds = summary.funds.values %>
 <% if funds.any? %>
   <section class="space-y-3 rounded-xl bg-container p-4 shadow-border-xs">
