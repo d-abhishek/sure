@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_092000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -402,9 +402,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.decimal "rolled_over_amount", precision: 19, scale: 4, default: "0.0", null: false
     t.boolean "rollover_enabled", default: false, null: false
     t.datetime "updated_at", null: false
+    t.decimal "carried_debt", precision: 19, scale: 4, default: "0.0", null: false
     t.index ["budget_id", "category_id"], name: "index_budget_categories_on_budget_id_and_category_id", unique: true
     t.index ["category_id"], name: "index_budget_categories_on_category_id"
+    t.check_constraint "carried_debt >= 0::numeric AND (carried_debt = 0::numeric OR rolled_over_amount = 0::numeric)", name: "chk_budget_category_carry_direction"
     t.check_constraint "rolled_over_amount >= 0::numeric", name: "chk_budget_categories_rolled_over_amount_non_negative"
+  end
+
+  create_table "budget_revisions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "budget_id", null: false
+    t.uuid "user_id"
+    t.jsonb "previous", null: false
+    t.jsonb "proposed", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["budget_id"], name: "index_budget_revisions_on_budget_id"
+    t.index ["user_id"], name: "index_budget_revisions_on_user_id"
   end
 
   create_table "budget_shares", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -427,6 +440,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.date "start_date", null: false
     t.datetime "updated_at", null: false
     t.uuid "user_id"
+    t.jsonb "allocation_rules"
     t.index ["family_id", "start_date", "end_date", "user_id"], name: "index_budgets_personal_unique", unique: true, where: "(user_id IS NOT NULL)"
     t.index ["family_id", "start_date", "end_date"], name: "index_budgets_shared_unique", unique: true, where: "(user_id IS NULL)"
     t.index ["family_id"], name: "index_budgets_on_family_id"
@@ -3379,6 +3393,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
   add_foreign_key "brex_items", "families"
   add_foreign_key "budget_categories", "budgets", on_delete: :cascade
   add_foreign_key "budget_categories", "categories"
+  add_foreign_key "budget_revisions", "budgets", on_delete: :cascade
+  add_foreign_key "budget_revisions", "users", on_delete: :nullify
   add_foreign_key "budget_shares", "users", column: "owner_id"
   add_foreign_key "budget_shares", "users", column: "viewer_id"
   add_foreign_key "budgets", "families"
