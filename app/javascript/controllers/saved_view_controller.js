@@ -8,6 +8,9 @@ export default class extends Controller {
   }
 
   refresh() {
-    this.datesTarget.classList.toggle("hidden", this.periodTarget.value !== "custom");
+    this.datesTarget.classList.toggle(
+      "hidden",
+      this.periodTarget.value !== "custom",
+    );
   }
 }

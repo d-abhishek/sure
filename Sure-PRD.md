@@ -214,4 +214,3 @@ These were open proposals during the review. Their inclusion in a release is unv
 | Should views be shared? | Private first. Add explicit household sharing later if requested. |
 | How should corrected income affect closed periods? | Update actuals immediately. Preview a separate recalculation before revising historical planned amounts. |
 | How deep should nesting go? | Ship two levels initially. Evaluate a third level before allowing arbitrary depth. |
-

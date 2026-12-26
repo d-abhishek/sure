@@ -1,7 +1,18 @@
 import { Controller } from "@hotwired/stimulus";
 
 export default class extends Controller {
-  static targets = ["basis", "fixed", "sources", "carry", "group", "range", "scope", "extras", "preview", "outdated"];
+  static targets = [
+    "basis",
+    "fixed",
+    "sources",
+    "carry",
+    "group",
+    "range",
+    "scope",
+    "extras",
+    "preview",
+    "outdated",
+  ];
 
   connect() {
     this.refresh();
@@ -31,8 +42,8 @@ export default class extends Controller {
   filter(event) {
     const term = event.target.value.trim().toLocaleLowerCase();
     for (const group of this.groupTargets) {
-      const match = Array.from(group.querySelectorAll("legend")).some((legend) =>
-        legend.textContent.toLocaleLowerCase().includes(term),
+      const match = Array.from(group.querySelectorAll("legend")).some(
+        (legend) => legend.textContent.toLocaleLowerCase().includes(term),
       );
       group.classList.toggle("hidden", !match);
       const details = group.querySelector("details");
@@ -42,13 +53,22 @@ export default class extends Controller {
 
   refresh() {
     if (this.hasRangeTarget) {
-      this.rangeTarget.classList.toggle("hidden", this.scopeTarget.value !== "range");
+      this.rangeTarget.classList.toggle(
+        "hidden",
+        this.scopeTarget.value !== "range",
+      );
     }
     const unit = this.basisTarget.value;
     if (this.hasSourcesTarget) {
-      this.sourcesTarget.classList.toggle("hidden", !["selected", "except", "expected"].includes(unit));
+      this.sourcesTarget.classList.toggle(
+        "hidden",
+        !["selected", "except", "expected"].includes(unit),
+      );
       this.extrasTarget.classList.toggle("hidden", unit !== "selected");
-      this.fixedTarget.classList.toggle("hidden", !["fixed", "expected"].includes(unit));
+      this.fixedTarget.classList.toggle(
+        "hidden",
+        !["fixed", "expected"].includes(unit),
+      );
     } else {
       this.fixedTarget.classList.toggle("hidden", unit === "shared");
       this.carryTarget.classList.toggle("hidden", unit === "shared");
