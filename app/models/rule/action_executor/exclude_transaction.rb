@@ -24,6 +24,7 @@ class Rule::ActionExecutor::ExcludeTransaction < Rule::ActionExecutor
         :excluded,
         true,
         source: "rule",
+        metadata: { rule_id: rule.id },
         ignore_locks: ignore_attribute_locks
       )
     end

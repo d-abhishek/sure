@@ -23,4 +23,10 @@
                            nil %>
     <%= form.label :status, t(".pending"), value: "pending", class: "text-sm text-primary" %>
   </div>
+  <% if controller_path == "transactions/filters" %>
+    <label class="flex items-center gap-3 border-t border-secondary pt-3 text-sm text-primary">
+      <%= form.check_box :excluded, { checked: @q[:excluded] == "1", class: "checkbox checkbox--light" }, "1", nil %>
+      <%= t("exclusions.filter") %>
+    </label>
+  <% end %>
 </div>

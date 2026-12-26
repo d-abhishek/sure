@@ -36,6 +36,11 @@
                                           end %>"></div>
       <p><%= t(".#{param_value.downcase}") %></p>
     </div>
+  <% elsif param_key == "excluded" %>
+    <div class="flex items-center gap-2 px-1">
+      <%= icon "eye-off", size: "sm" %>
+      <p><%= t("exclusions.filter") %></p>
+    </div>
   <% elsif param_key == "status" %>
     <div class="flex items-center gap-2 px-1">
       <%= icon(param_value.downcase == "pending" ? "clock" : "check", size: "sm") %>

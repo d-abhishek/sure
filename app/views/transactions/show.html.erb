@@ -331,6 +331,9 @@
                 <div class="text-sm space-y-1">
                   <h4 class="text-primary"><%= t(".exclude") %></h4>
                   <p class="text-secondary"><%= t(".exclude_description") %></p>
+                  <% if @entry.excluded? %>
+                    <p class="text-xs text-secondary"><%= t("exclusions.source.#{@entry.exclusion_source}") %></p>
+                  <% end %>
                 </div>
                 <%= f.toggle :excluded, { data: { auto_submit_form_target: "auto" } } %>
               </div>

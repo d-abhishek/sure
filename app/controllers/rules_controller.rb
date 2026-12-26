@@ -2,7 +2,7 @@ class RulesController < ApplicationController
   include StreamExtensions
 
   before_action :require_non_guest!, except: %i[index]
-  before_action :set_rule, only: [  :edit, :update, :destroy, :apply, :confirm ]
+  before_action :set_rule, only: [  :edit, :update, :destroy, :apply, :confirm, :confirm_deletion ]
 
   def index
     @rules = Current.family.rules.includes(:actions, conditions: :sub_conditions).ordered.to_a
@@ -108,9 +108,21 @@ class RulesController < ApplicationController
     end
   end
 
+  def confirm_deletion
+    @tracked_count = Rule::ExclusionRestore.new(Current.user, rule: @rule).candidates.count
+  end
+
   def destroy
-    @rule.destroy
-    redirect_to rules_path, notice: t(".success")
+    restored = nil
+    Rule.transaction do
+      if params[:undo_exclusions] == "1"
+        restored = Rule::ExclusionRestore.new(Current.user, rule: @rule).restore!
+      end
+      @rule.destroy!
+    end
+    redirect_to rules_path, notice: restored ? t("exclusions.deleted", count: restored) : t(".success")
+  rescue Rule::Runner::LockBusy, Rule::SafeRegex::TimeoutError, ActiveRecord::RecordInvalid
+    redirect_to rules_path, alert: t("exclusions.retry")
   end
 
   # Orders the top-level items: groups and rules without a group. The rules

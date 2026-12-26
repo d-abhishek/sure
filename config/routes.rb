@@ -743,6 +743,7 @@ Rails.application.routes.draw do
   resources :rules, except: :show do
     member do
       get :confirm
+      get :confirm_deletion
       post :apply
     end
 

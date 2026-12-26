@@ -1,0 +1,19 @@
+<%= render DS::Dialog.new do |dialog| %>
+  <% dialog.with_header(title: t("exclusions.title")) %>
+  <% dialog.with_body do %>
+    <div class="space-y-4 text-sm text-secondary">
+      <% if @rule.name.present? %>
+        <p class="break-words font-medium text-primary"><%= @rule.name %></p>
+      <% end %>
+      <p><%= t("exclusions.explanation") %></p>
+      <p><%= @tracked_count.positive? ? t("exclusions.tracked", count: @tracked_count) : t("exclusions.none") %></p>
+      <%= render DS::Link.new(text: t("exclusions.review"), href: transactions_path(q: { excluded: "1" }), frame: "_top", icon: "list-filter", variant: :subtle) %>
+      <div class="space-y-2">
+        <%= render DS::Button.new(text: t("exclusions.keep"), href: rule_path(@rule), method: :delete, variant: :outline_destructive, full_width: true, frame: "_top") %>
+        <% if @tracked_count.positive? %>
+          <%= render DS::Button.new(text: t("exclusions.undo"), href: rule_path(@rule, undo_exclusions: "1"), method: :delete, variant: :destructive, full_width: true, frame: "_top") %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+<% end %>

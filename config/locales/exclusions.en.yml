@@ -1,0 +1,27 @@
+en:
+  exclusions:
+    filter: Excluded from budgets and reports
+    title: Delete rule?
+    keep: Delete rule only
+    undo: Delete and undo exclusions
+    explanation: Deleting this rule stops future runs. Other changes already made by the rule will stay in place.
+    tracked:
+      one: "1 transaction is linked to this rule. Undo keeps pending transactions and exclusions covered by another active rule."
+      other: "%{count} transactions are linked to this rule. Undo keeps pending transactions and exclusions covered by another active rule."
+    none: No exclusions can be safely attributed to this rule. Review older transactions in the Excluded filter.
+    review: Review excluded transactions
+    deleted:
+      one: Rule deleted. Restored 1 transaction.
+      other: "Rule deleted. Restored %{count} transactions."
+    retry: Could not safely check the exclusions. No changes were made. Please try again.
+    restore: Restore
+    confirm: Restore selected transactions?
+    detail: Include selected manual and rule exclusions in budgets and reports. This overrides automatic exclusion rules. Pending, system and unverified exclusions are skipped.
+    restored:
+      one: "Restored 1 transaction. Skipped %{skipped}."
+      other: "Restored %{count} transactions. Skipped %{skipped}."
+    source:
+      manual: Excluded manually
+      rule: Excluded by a rule
+      system: Excluded automatically
+      unknown: Exclusion source unavailable

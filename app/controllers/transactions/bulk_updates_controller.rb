@@ -10,6 +10,10 @@ class Transactions::BulkUpdatesController < ApplicationController
   end
 
   def create
+    if bulk_update_params[:restore_exclusions] == "1"
+      return restore_exclusions
+    end
+
     # Reject an out-of-range reconciled_status before it ever reaches
     # bulk_update! — the enum's `validate: true` means an invalid value
     # would otherwise raise ActiveRecord::RecordInvalid partway through the
@@ -74,6 +78,14 @@ class Transactions::BulkUpdatesController < ApplicationController
   end
 
   private
+    def restore_exclusions
+      ids = Array(bulk_update_params[:entry_ids]).compact_blank.uniq
+      count = Rule::ExclusionRestore.new(Current.user).restore!(ids: ids)
+      redirect_back_or_to transactions_path, notice: t("exclusions.restored", count: count, skipped: ids.size - count)
+    rescue Rule::Runner::LockBusy
+      redirect_back_or_to transactions_path, alert: t("exclusions.retry")
+    end
+
     def bulk_update_entries(entry_ids, attributes, &on_change)
       return 0 if entry_ids.empty?
 
@@ -83,7 +95,7 @@ class Transactions::BulkUpdatesController < ApplicationController
 
     def bulk_update_params
       params.require(:bulk_update)
-            .permit(:date, :notes, :name, :category_id, :merchant_id, :reconciled_status, entry_ids: [], tag_ids: [])
+            .permit(:restore_exclusions, :date, :notes, :name, :category_id, :merchant_id, :reconciled_status, entry_ids: [], tag_ids: [])
     end
 
     # Resolve category, merchant and tag IDs through the current family so IDs

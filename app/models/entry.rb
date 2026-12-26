@@ -105,6 +105,9 @@ class Entry < ApplicationRecord
   # page loaded before the sync excluded it.
   before_save :clear_auto_excluded_pending_mark, if: -> { @excluded_assigned }
   after_save -> { @excluded_assigned = false }
+  # A later toggle must not inherit the previous rule's claim. Enrichable
+  # records a new claim after the save when the change came from a rule.
+  after_update :forget_exclusion_rule, if: :saved_change_to_excluded?
 
   # Split rows in the order they were entered. Without an ORDER BY PostgreSQL
   # returns them in physical order, which shifts as rows are rewritten.
@@ -290,6 +293,15 @@ class Entry < ApplicationRecord
     end
 
     count
+  end
+
+  def exclusion_source
+    return unless excluded?
+    return :system if split_parent? || auto_excluded_pending?
+    return :manual if locked?(:excluded)
+    return :rule if data_enrichments.rule.exists?(attribute_name: "excluded", value: true)
+
+    :unknown
   end
 
   def excluded=(value)
@@ -1133,6 +1145,10 @@ class Entry < ApplicationRecord
   private
     # Works on the stored row: the loaded transaction may predate the sync
     # that wrote the mark.
+    def forget_exclusion_rule
+      data_enrichments.rule.where(attribute_name: "excluded").delete_all
+    end
+
     def clear_auto_excluded_pending_mark
       return unless entryable_type == "Transaction" && entryable_id
 
