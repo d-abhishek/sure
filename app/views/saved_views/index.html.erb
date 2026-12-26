@@ -1,5 +1,6 @@
 <div class="space-y-4 pb-6">
-  <header class="flex items-center justify-between gap-3">
+  <%= render DS::Link.new(text: t("reports.index.title"), href: reports_path, variant: :subtle, icon: "arrow-left") %>
+  <header class="flex flex-wrap items-center justify-between gap-3">
     <h1 class="text-xl font-medium text-primary"><%= t("saved_views.title") %></h1>
     <%= render DS::Link.new(text: t("saved_views.new_view"), href: new_saved_view_path, icon: "plus") %>
   </header>

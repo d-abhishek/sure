@@ -5,6 +5,15 @@ class SavedViewsControllerTest < ActionDispatch::IntegrationTest
     sign_in @user = users(:family_admin)
   end
 
+  test "saved views are reachable directly from reports and link back" do
+    get reports_path
+    assert_response :success
+    assert_select "a[href=?]", saved_views_path, text: I18n.t("saved_views.title")
+    get saved_views_path
+    assert_response :success
+    assert_select "a[href=?]", reports_path, text: I18n.t("reports.index.title")
+  end
+
   test "save, temporarily switch periods, edit and delete without touching other preferences" do
     get new_saved_view_path
     assert_response :success
