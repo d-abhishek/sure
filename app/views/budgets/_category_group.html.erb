@@ -4,32 +4,35 @@
   <%= render "budget_categories/budget_category", budget_category: parent, show_budget_meta: !over_budget_mode || parent.budgeted? %>
 
   <% if group.budget_subcategories.any? %>
-    <div class="mx-4 mt-1 sm:ml-12">
+    <div class="mt-1 sm:ml-12 sm:mr-4">
       <%= render DS::Disclosure.new(title: t("budgets.show.categories.breakdown", count: group.budget_subcategories.size),
-            align: :left, open: over_budget_mode || !parent.initialized?) do %>
-        <div class="divide-y divide-secondary border-l border-secondary pl-3">
-          <% group.budget_subcategories.each do |child| %>
-            <% if parent.initialized? && child.inherits_parent_budget? %>
-              <%= link_to budget_budget_category_path(parent.budget, child, **budget_owner_query),
-                    class: "flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-container-inset",
-                    data: { turbo_frame: "drawer" } do %>
-                <span class="min-w-0 flex-1 text-primary"><%= child.category.display_name %></span>
+            align: :left, body_class: "mt-1 space-y-2",
+            summary_class: "mx-2 flex min-h-11 cursor-pointer items-center rounded-lg px-2 hover:bg-container-inset focus-ring sm:mx-0",
+            open: over_budget_mode || !parent.initialized?) do %>
+        <% group.budget_subcategories.each do |child| %>
+          <% if parent.initialized? && child.inherits_parent_budget? %>
+            <%= link_to budget_budget_category_path(parent.budget, child, **budget_owner_query),
+                  class: "group flex items-center gap-2 rounded-lg px-4 py-2 hover:bg-container-inset focus-ring",
+                  data: { turbo_frame: "drawer" } do %>
+              <%= render "budget_categories/category_icon", category: child.category %>
+              <span class="min-w-0 flex-1 break-words font-medium text-primary"><%= child.category.display_name %></span>
+              <span class="flex shrink-0 flex-col items-end text-sm sm:flex-row sm:items-center sm:gap-2">
                 <span class="text-xs text-secondary"><%= t("allocation_plans.shared") %></span>
                 <span class="font-medium tabular-nums privacy-sensitive"><%= format_money(child.actual_spending_money) %></span>
-                <%= icon "chevron-right", class: "size-4 text-secondary" %>
-              <% end %>
-            <% else %>
-              <%= render "budget_categories/budget_category", budget_category: child %>
+              </span>
+              <%= icon "chevron-right", class: "size-4 text-secondary" %>
             <% end %>
+          <% else %>
+            <%= render "budget_categories/budget_category", budget_category: child %>
           <% end %>
-          <% difference = parent.actual_spending - group.budget_subcategories.sum(&:actual_spending) %>
-          <% if parent.initialized? && !difference.zero? %>
-            <div class="flex items-center justify-between gap-2 px-2 py-3 text-sm text-secondary">
-              <%= t(difference.positive? ? "budgets.show.categories.direct" : "budgets.show.categories.credits", name: parent.category.display_name) %>
-              <span class="font-medium tabular-nums privacy-sensitive"><%= format_money(Money.new(difference, parent.currency)) %></span>
-            </div>
-          <% end %>
-        </div>
+        <% end %>
+        <% difference = parent.actual_spending - group.budget_subcategories.sum(&:actual_spending) %>
+        <% if parent.initialized? && !difference.zero? %>
+          <div class="flex items-center justify-between gap-2 px-4 py-3 text-sm text-secondary">
+            <%= t(difference.positive? ? "budgets.show.categories.direct" : "budgets.show.categories.credits", name: parent.category.display_name) %>
+            <span class="font-medium tabular-nums privacy-sensitive"><%= format_money(Money.new(difference, parent.currency)) %></span>
+          </div>
+        <% end %>
       <% end %>
     </div>
   <% end %>

@@ -1,0 +1,18 @@
+<%# locals: (category:) %>
+<div class="h-9 w-9 flex-shrink-0 group-hover:scale-105 transition-all duration-300 rounded-full flex justify-center items-center"
+      style="
+        background-color: color-mix(in oklab, <%= category.color %> 10%, transparent);
+        border-color: color-mix(in oklab, <%= category.color %> 10%, transparent);
+        color: <%= category.color %>;">
+  <% if category.lucide_icon %>
+    <%= icon(category.lucide_icon, color: "current") %>
+  <% else %>
+    <%= render DS::FilledIcon.new(
+      variant: :text,
+      hex_color: category.color,
+      text: category.display_name,
+      size: "md",
+      rounded: true
+    ) %>
+  <% end %>
+</div>
