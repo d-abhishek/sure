@@ -568,6 +568,11 @@ class Budget < ApplicationRecord
     range ? income_statement.income_totals(period: range) : income_totals
   end
 
+  # Match Reports before the per-category refund adjustments used for budget progress.
+  def net_savings_money
+    Money.new(income_totals.total - expense_totals.total, income_totals.currency)
+  end
+
   def actual_income
     income_statement.income_totals(period: self.period).total
   end

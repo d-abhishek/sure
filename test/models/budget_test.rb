@@ -7,6 +7,19 @@ class BudgetTest < ActiveSupport::TestCase
     @family = families(:empty)
   end
 
+  test "net savings uses reported flows in the budget period, including deficits" do
+    account = @family.accounts.create!(name: "Checking", currency: "USD", balance: 0, accountable: Depository.new)
+    start = Date.current.beginning_of_month
+    budget = @family.budgets.create!(start_date: start, end_date: start.end_of_month, currency: "USD",
+                                     expected_income: 2000, budgeted_spending: 900)
+    create_transaction(account:, amount: -1000)
+    create_transaction(account:, amount: 1250)
+    create_transaction(account:, amount: 300, excluded: true)
+    create_transaction(account:, amount: -500, date: start.yesterday)
+
+    assert_equal Money.new(-250, "USD"), budget.net_savings_money
+  end
+
   test "budget_date_valid? allows going back 2 years even without entries" do
     two_years_ago = 2.years.ago.beginning_of_month
     assert Budget.budget_date_valid?(two_years_ago, family: @family)
