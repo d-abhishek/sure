@@ -66,6 +66,8 @@ class Rule::ActionTest < ActiveSupport::TestCase
     entry = @txn1.entry.reload
     assert entry.excluded?
     assert_not entry.user_excluded?
+    assert_equal :rule, entry.exclusion_source
+    assert_equal @transaction_rule.id, entry.data_enrichments.rule.find_by!(attribute_name: "excluded").metadata.fetch("rule_id")
     assert entry.locked?(:name)
   end
 
@@ -79,7 +81,9 @@ class Rule::ActionTest < ActiveSupport::TestCase
     Rule::Action.new(rule: @transaction_rule, action_type: "exclude_transaction")
       .apply(@rule_scope, ignore_attribute_locks: true)
 
-    assert Entry.find(entry.id).user_excluded?
+    assert entry.reload.user_excluded?
+    assert_equal :manual, entry.exclusion_source
+    assert_not entry.data_enrichments.rule.exists?(attribute_name: "excluded")
   end
 
   test "exclude_transaction skips a transaction deleted since it was loaded" do

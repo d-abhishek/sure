@@ -302,8 +302,11 @@ class Entry < ApplicationRecord
   def exclusion_source
     return unless excluded?
     return :system if split_parent? || auto_excluded_pending?
-    return :manual if locked?(:excluded)
+    return :manual if user_excluded?
     return :rule if data_enrichments.rule.exists?(attribute_name: "excluded", value: true)
+    # Older manual exclusions predate the explicit user marker. An old lock
+    # alone must not override a later, explicitly reapplied rule.
+    return :manual if locked?(:excluded)
 
     :unknown
   end
