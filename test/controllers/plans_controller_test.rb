@@ -10,6 +10,19 @@ class PlansControllerTest < ActionDispatch::IntegrationTest
     ensure_tailwind_build
   end
 
+  test "plan and monthly actuals show the same private net savings figure" do
+    budget = budgets(:one)
+    budget.current_user = @user
+    create_transaction(amount: -1200, category: categories(:income))
+    expected = budget.net_savings_money.format
+
+    [ plan_url(owner: "household"), budget_url(budget, owner: "household") ].each do |url|
+      get url
+      assert_response :success
+      assert_select "dt", text: I18n.t("reports.summary.net_savings")
+      assert_select "dt + dd .privacy-sensitive", text: expected
+    end
+  end
 
   test "a rule exclusion removes spending from Plan while preserving the allocation" do
     budget = budgets(:one)

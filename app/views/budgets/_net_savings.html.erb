@@ -1,0 +1,14 @@
+<%# locals: (savings:) %>
+
+<dl class="rounded-lg bg-container-inset px-3 py-2.5">
+  <%= render DS::DetailRow.new(
+    label: t("reports.summary.net_savings"),
+    align: :center,
+    class: "flex-wrap",
+    value: tag.span(format_money(savings), class: class_names(
+      "font-medium tabular-nums privacy-sensitive",
+      "text-success": savings > 0,
+      "text-destructive": savings < 0
+    ))
+  ) %>
+</dl>

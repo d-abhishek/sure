@@ -104,6 +104,10 @@
     </div>
   <% end %>
 
+  <div class="mt-4">
+    <%= render "budgets/net_savings", savings: budget.net_savings_money %>
+  </div>
+
   <%= render DS::Link.new(
     text: t(".view_budget"),
     variant: "secondary",
